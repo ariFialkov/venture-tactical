@@ -24,8 +24,26 @@ npm run build    # production build in dist/ (static, host anywhere over HTTPS)
    checkpoint. Player choices change the story, never the payout.
 3. **Finale** – an exit offer / IPO at the drawn multiple, or a collapse on bust rounds.
 
-`src/scene.js` renders the city: firm towers that grow with valuation, sector
-districts where firms open and close offices, deal "couriers", particles and collapse.
+## The map
+
+Each round is played over a dense, gridded, stylised model of a real city. Cities are
+data (`src/cities.js`): river or coastline shape, parks, avenues, bridges, neighbourhoods
+(position, skyline height, building mix, roof style, and the industry they stand for),
+landmarks and HQ sites. `src/scene.js` turns that into a few thousand instanced
+buildings with shader-drawn windows, traffic and boats; `src/landmarks.js` holds the
+low-poly landmark models.
+
+| City | Recognisable structure | Industry neighbourhoods |
+| --- | --- | --- |
+| London | Thames with the Isle of Dogs loop, Big Ben, London Eye, St Paul's, Gherkin, Shard, Tower Bridge, Battersea Power Station | The City (finance), Shoreditch (tech), King's Cross (biotech), West End (retail), Battersea (energy) |
+| Paris | Seine with both islands, Haussmann blocks, avenues radiating from the Arc de Triomphe, Eiffel Tower, Louvre, Notre-Dame, Sacré-Cœur on its hill | Bourse (finance), Sentier (tech), Quartier Latin (biotech), Champs-Élysées (retail), La Défense (energy) |
+| New York | Manhattan between the Hudson and East River, long avenue blocks, Central Park, Broadway, Empire State, Chrysler, One WTC, the East River bridges, Statue of Liberty | Wall Street (finance), Silicon Alley (tech), Kips Bay (biotech), SoHo (retail), Long Island City (energy) |
+
+Firms "take over" real buildings in a neighbourhood (they turn the firm's colour) and
+HQ towers grow with valuation. Camera: drag to pan, pinch/scroll to zoom, two fingers or
+right-drag to rotate; the top-bar buttons jump to your HQ or the whole city.
+
+To add a city, add an entry to `CITIES`; new landmark types go in `landmarks.js`.
 
 ## Before real-money use
 

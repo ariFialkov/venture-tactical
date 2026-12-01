@@ -98,9 +98,15 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; }
   background: #fff; border-radius: 999px; padding: 3px 9px; border: 2px solid var(--line);
   will-change: transform;
 }
-.lbl.firm { color: #fff; border: 0; padding: 4px 10px; box-shadow: 0 3px 8px rgba(30, 40, 90, 0.2); }
+.lbl.firm { z-index: 2; color: #fff; border: 0; padding: 4px 10px; box-shadow: 0 3px 8px rgba(30, 40, 90, 0.2); }
 .lbl.me { font-size: 12.5px; outline: 3px solid #fff; }
-.lbl.sector { background: rgba(255, 255, 255, 0.85); color: var(--muted); border: 0; }
+.lbl.sector { background: rgba(255, 255, 255, 0.9); color: var(--muted); border: 0; font-weight: 600; box-shadow: 0 2px 6px rgba(30, 40, 90, 0.12); }
+.lbl.sector b { color: var(--ink); font-weight: 800; }
+.hint { margin: -8px 0 12px; font-size: 11px; color: var(--muted); font-weight: 600; }
+.stakes { margin-bottom: 8px !important; }
+#stakes { margin-bottom: 14px !important; }
+.stake.city { font-size: 13px; }
+.stake.city.on { background: #e3e9ff; border-color: var(--blue); color: var(--blue-d); }
 
 /* ---------- feed ---------- */
 #feed {
@@ -220,3 +226,5 @@ td:nth-child(n + 2), th:nth-child(n + 2) { text-align: right; }
   .opt { min-height: 0; flex-direction: row; align-items: center; }
   #feed { bottom: calc(96px + var(--sab)); }
 }
+
+@media (max-width: 720px) { .brand-text { display: none; } .sub { font-size: 13px; margin-bottom: 10px; } #lobby { padding: 16px; } }

@@ -21,6 +21,8 @@
       <div class="brand"><span class="logo">▲</span><span class="brand-text">Venture<b>Tactical</b></span></div>
       <div class="spacer"></div>
       <div class="pill" id="balance" title="Play credits">$0</div>
+      <button class="icon-btn" id="hqBtn" aria-label="Go to your HQ" title="Go to your HQ">⌖</button>
+      <button class="icon-btn" id="mapBtn" aria-label="Whole city" title="Whole city">🗺️</button>
       <button class="icon-btn" id="infoBtn" aria-label="How it works">?</button>
     </header>
 
@@ -41,7 +43,9 @@
 
     <section id="lobby" class="card">
       <h1>Found your startup</h1>
-      <p class="sub">Pick your seed capital, make your moves each quarter, and reach an exit before the market eats you alive.</p>
+      <p class="sub">Pick a city and your seed capital, make your moves each quarter, and reach an exit before the market eats you alive.</p>
+      <p class="hint">Drag to move · pinch or scroll to zoom · two fingers or right-drag to rotate</p>
+      <div class="stakes" id="cities"></div>
       <div class="stakes" id="stakes"></div>
       <button class="cta" id="startBtn">Launch — <span id="startStake"></span></button>
       <button class="link hidden" id="refill">Out of capital — raise a fresh $1,000 (play credits)</button>

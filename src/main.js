@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createScene, FIRMS, SECTORS } from './scene.js';
+import { CITIES } from './cities.js';
 import { TIERS, RTP, drawOutcome, randomSeed, sha256Hex } from './fair.js';
 
 const $ = (id) => document.getElementById(id);
@@ -77,7 +78,8 @@ const store = JSON.parse(localStorage.getItem('vt.state') || 'null') || { balanc
 const save = () => localStorage.setItem('vt.state', JSON.stringify(store));
 
 // ---------- world ----------
-const world = createScene($('c'));
+if (!CITIES[store.city]) store.city = 'london';
+const world = createScene($('c'), store.city);
 const rivals = FIRMS.map((_, i) => (i ? 0.8 + Math.random() * 0.7 : 1)); // index 0 unused
 let state = 'lobby';
 let round = null;
@@ -119,10 +121,16 @@ const firmLabels = FIRMS.map((f, i) => {
 const sectorLabels = SECTORS.map((s) => {
   const el = document.createElement('div');
   el.className = 'lbl sector';
-  el.innerHTML = `${s.icon} <span>${s.name}</span>`;
   labelsEl.appendChild(el);
   return el;
 });
+function relabel() {
+  SECTORS.forEach((s, i) => (sectorLabels[i].innerHTML = `${s.icon} <b>${world.sectorName(i)}</b> <span>· ${s.name}</span>`));
+}
+function seedMarket() {
+  for (let k = 0; k < 45; k++) world.addHolding(1 + (k % 5), (Math.random() * SECTORS.length) | 0);
+  FIRMS.forEach((_, i) => world.setValue(i, i ? rivals[i] : 1));
+}
 const v3 = new THREE.Vector3();
 const scr = { x: 0, y: 0, visible: true };
 function place(el, pos) {
@@ -160,6 +168,22 @@ function renderLobby() {
       renderLobby();
     };
     $('stakes').appendChild(b);
+  }
+  $('cities').innerHTML = '';
+  for (const id in CITIES) {
+    const b = document.createElement('button');
+    b.className = 'stake city' + (id === store.city ? ' on' : '');
+    b.textContent = `${CITIES[id].flag} ${CITIES[id].name}`;
+    b.onclick = () => {
+      if (id === store.city) return;
+      store.city = id;
+      save();
+      world.setCity(id);
+      relabel();
+      seedMarket();
+      renderLobby();
+    };
+    $('cities').appendChild(b);
   }
   const broke = store.balance < STAKES[0];
   $('startBtn').disabled = broke;
@@ -229,6 +253,7 @@ async function startRound() {
   $('board').classList.remove('hidden');
   $('feed').innerHTML = '';
   toast(`You founded a startup with ${fmt0(stake)} of seed capital`, 'you');
+  world.focusHQ();
   after(1.2, () => beginQuarter(1));
 }
 
@@ -265,11 +290,8 @@ function choose(i) {
   const rising = round.cp[round.q] > v;
   const sign = r() < (rising ? 0.72 : 0.42) ? 1 : -1;
   const d = sign * (lo + r() * (hi - lo));
-  const padPos = world.padPos(o.sector);
-  world.arc(world.firmPos(0), padPos, FIRMS[0].color, () => {
-    world.addHolding(0, o.sector);
-    world.burst(padPos, sign > 0 ? 0xffd54a : 0xb9c3d6, 12);
-  }, 0.7);
+  const spot = world.addHolding(0, o.sector);
+  world.arc(world.firmPos(0), spot, FIRMS[0].color, () => world.burst(spot, sign > 0 ? 0xffd54a : 0xb9c3d6, 12));
   move(v * (1 + d));
   toast(o.text + (sign > 0 ? ' — pays off early' : ' — rocky start'), 'you', d);
   after(2.0, eventA);
@@ -290,7 +312,7 @@ function marketEvent(target) {
   const good = d > 0;
   const e = fill(pick(good ? GOOD : BAD, round.rnd));
   if (good) {
-    world.arc(world.padPos(e.sector), world.firmPos(0), 0x12b886, () => {
+    world.arc(world.sectorSpot(e.sector), world.firmPos(0), 0x12b886, () => {
       world.burst(world.firmPos(0), 0xffd54a, 8 + Math.min(30, d * 40), { up: 8 });
       world.addHolding(0, e.sector);
     });
@@ -331,8 +353,9 @@ function crash() {
     rivals[e.rival] *= 1.35;
     toast(e.text, 'neg', -1);
     for (let k = 0; k < 6; k++) world.removeHolding(0);
-  }, 1.1);
-  after(4.2, () => finish(0));
+  });
+  world.focusHQ();
+  after(4.6, () => finish(0));
 }
 
 function exitWindow() {
@@ -404,8 +427,8 @@ function ambient(dt) {
     const i = 1 + ((Math.random() * 5) | 0);
     const s = (Math.random() * SECTORS.length) | 0;
     if (Math.random() < 0.62) {
-      if (Math.random() < 0.5) world.arc(world.firmPos(i), world.padPos(s), FIRMS[i].color, () => world.addHolding(i, s), 0.8);
-      else world.addHolding(i, s);
+      const spot = world.addHolding(i, s);
+      if (Math.random() < 0.4) world.arc(world.firmPos(i), spot, FIRMS[i].color);
     } else world.removeHolding(i);
     // rivals drift, loosely pulled toward a slowly rising market level
     const level = 1.2 + (round ? Math.min(round.q, QUARTERS) * 0.25 : 0);
@@ -485,8 +508,10 @@ $('paytable').innerHTML =
   TIERS.map((t) => `<tr><td>${t.name}</td><td>${t.m}×</td><td>${(t.p * 100).toFixed(t.p < 0.01 ? 2 : 1)}%</td></tr>`).join('');
 $('rtp').textContent = `Long-run return to player: ${(RTP * 100).toFixed(1)}%.`;
 
-for (let k = 0; k < 16; k++) world.addHolding(1 + (k % 5), (Math.random() * SECTORS.length) | 0);
-FIRMS.forEach((_, i) => world.setValue(i, i ? rivals[i] : 1));
+$('hqBtn').onclick = () => world.focusHQ();
+$('mapBtn').onclick = () => world.overview();
+relabel();
+seedMarket();
 renderLobby();
 newCommit();
 requestAnimationFrame(frame);
