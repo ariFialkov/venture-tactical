@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <title>Venture Tactical</title>
+    <meta name="description" content="Found a startup, out-manoeuvre rival firms, and ride it to an exit — or watch it all come crashing down." />
+    <meta name="theme-color" content="#cfeeff" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+    <div id="labels"></div>
+
+    <header id="topbar">
+      <div class="brand"><span class="logo">▲</span><span class="brand-text">Venture<b>Tactical</b></span></div>
+      <div class="spacer"></div>
+      <div class="pill" id="balance" title="Play credits">$0</div>
+      <button class="icon-btn" id="infoBtn" aria-label="How it works">?</button>
+    </header>
+
+    <div id="wire"><span class="wire-tag">MARKET WIRE</span><span id="wireText"></span></div>
+
+    <section id="hud" class="card hidden">
+      <div class="hud-label">Your valuation</div>
+      <div class="hud-value" id="val">$0</div>
+      <div class="hud-row"><span class="chip" id="mult">1.00×</span><span class="rank" id="rank"></span></div>
+      <div class="pips" id="pips"></div>
+    </section>
+
+    <section id="board" class="card hidden"></section>
+
+    <div id="feed"></div>
+
+    <section id="actions" class="hidden"></section>
+
+    <section id="lobby" class="card">
+      <h1>Found your startup</h1>
+      <p class="sub">Pick your seed capital, make your moves each quarter, and reach an exit before the market eats you alive.</p>
+      <div class="stakes" id="stakes"></div>
+      <button class="cta" id="startBtn">Launch — <span id="startStake"></span></button>
+      <button class="link hidden" id="refill">Out of capital — raise a fresh $1,000 (play credits)</button>
+      <div class="fine">Round commit <code id="commit">…</code></div>
+    </section>
+
+    <div id="result" class="modal hidden">
+      <div class="card modal-card">
+        <div class="res-emoji" id="resEmoji"></div>
+        <h2 id="resTitle"></h2>
+        <div class="res-mult" id="resMult"></div>
+        <div class="res-line" id="resLine"></div>
+        <button class="cta" id="againBtn">Back to the market</button>
+        <details class="fine"><summary>Round verification</summary><div id="resProof"></div></details>
+      </div>
+    </div>
+
+    <div id="info" class="modal hidden">
+      <div class="card modal-card info-card">
+        <button class="icon-btn close" id="infoClose" aria-label="Close">✕</button>
+        <h2>How Venture Tactical works</h2>
+        <p>Each round you stake seed capital and run a startup through six quarters. At the end you either <b>exit</b> at a multiple of your stake or go <b>bankrupt</b> and lose it.</p>
+        <p class="notice"><b>This is a game of chance.</b> The final result of every round is drawn at random before the round begins. Your tactical moves shape how the story plays out, not what the round pays. Rival firms are simulated by the game, not other players.</p>
+        <table id="paytable"></table>
+        <p class="fine" id="rtp"></p>
+        <p class="fine">Before each round you are shown a commit (a hash of the round's secret seed). After the round the seed is revealed so the result can be checked against it. Balances are play credits with no cash value.</p>
+      </div>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
