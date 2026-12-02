@@ -14,15 +14,32 @@ npm run build    # production build in dist/ (static, host anywhere over HTTPS)
 
 ## How a round works
 
-1. **Outcome draw** (`src/fair.js`) – before the first quarter the payout multiple is
-   drawn from the paytable (`TIERS`, ~96.3% RTP) using `SHA-256(seed:clientSeed:round)`.
-   The seed's hash is shown before the round and the seed is revealed afterwards.
-2. **Director** (`src/main.js`) – plans a noisy valuation path to that fixed end point.
-   Each quarter the player picks a Safe / Balanced / Bold move, which sets the size of
-   the immediate swing; market events driven by the simulated rival firms (client
-   withdrawals, hostile bids, sector booms…) then carry the valuation to the quarter's
-   checkpoint. Player choices change the story, never the payout.
-3. **Finale** – an exit offer / IPO at the drawn multiple, or a collapse on bust rounds.
+It plays as an idle tycoon sim. Your stake buys an HQ worth 30% of the stake; from
+there net worth grows (and sometimes drops) until an exit or a crash ends the round.
+
+- **Net worth = cash + assets.** Assets pay cash income; hot districts appreciate faster.
+- **Moves are attached to things on the map** (tap a label, or use the dock):
+  - *District*: open an office, run a marketing blitz.
+  - *Your office*: upgrade (adds floors), sell.
+  - *Your HQ*: hire a star team (+income), raise a funding round (cash now, diluted holdings).
+  - *Rival firm*: poach talent (70%), hostile bid for one of their buildings (50%), form a partnership (they stop attacking for a while).
+- **Threats** are announced a few seconds ahead (a rival bid, a client leaving, an audit) and can be defended for a fee.
+- **Exit buzz** sometimes builds before the end, sometimes there are false alarms, and sometimes the end is a surprise.
+- **Ending:** an acquisition or IPO at a premium or haircut to your net worth, or a crash that seizes everything.
+
+### How this ties to the fixed result
+
+1. **Outcome draw** (`src/fair.js`) – before the round the payout multiple is drawn from
+   the paytable (`TIERS`, ~96.3% RTP) using `SHA-256(seed:clientSeed:round)`. The seed's
+   hash is shown before the round and the seed is revealed afterwards.
+2. **Plan** (`plan()` in `src/main.js`) – picks the round length, a pre-exit net worth
+   near the drawn result, a growth curve, and a list of timed market shocks that add up to it.
+3. **Simulation** (`tick()`) – net worth follows `plan + offset`. Player moves shift value
+   between cash and assets and push `offset` up or down (a pay-off now, repaid through
+   slower market growth as it decays). Success rolls on risky moves are real, but only
+   affect the path.
+4. **Ending** – the deal premium/haircut is whatever makes the payout equal the drawn
+   multiple exactly; on bust rounds the crash takes everything.
 
 ## The map
 

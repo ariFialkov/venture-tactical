@@ -614,7 +614,7 @@ export function createScene(canvas, firstCity) {
     });
     anims.push({ b, t: 0 });
   }
-  const top = (b) => new THREE.Vector3(b.x, b.h + 0.3, b.z);
+  const top = (b) => new THREE.Vector3(b.x, b.h * (b.grow || 1) + 0.3, b.z);
 
   function addHolding(firm, sector) {
     const pool = sectorPools[sector];
@@ -704,7 +704,11 @@ export function createScene(canvas, firstCity) {
       f.collapsed = false;
       f.body.visible = f.cap.visible = f.mast.visible = true;
     });
-    buildings.forEach((b) => b.owner === 0 && paint(b, -1));
+    buildings.forEach((b) => {
+      if (b.owner !== 0 && !b.grow) return;
+      b.grow = 0;
+      paint(b, b.owner === 0 ? -1 : b.owner);
+    });
   }
 
   // ------------------------------------------------------------------
@@ -850,8 +854,9 @@ export function createScene(canvas, firstCity) {
       const a = anims[i];
       a.t = Math.min(1, a.t + dt * 2.2);
       const s = 1 + 0.45 * Math.sin(a.t * Math.PI) * (1 - a.t * 0.5);
-      a.b.body.forEach((p) => setPart(p, s));
-      a.b.extra.forEach((p) => setPart(p, s));
+      const g = s * (a.b.grow || 1);
+      a.b.body.forEach((p) => setPart(p, g));
+      a.b.extra.forEach((p) => setPart(p, g));
       if (a.t >= 1) anims.splice(i, 1);
     }
 
@@ -943,6 +948,33 @@ export function createScene(canvas, firstCity) {
     addHolding,
     removeHolding,
     sectorSpot,
+    /** Hand a free building in the sector to a firm; returns the building handle. */
+    claim(firm, sector) {
+      const pool = sectorPools[sector] || [];
+      let free = pool.filter((b) => b.owner < 0);
+      if (!free.length) free = pool.filter((b) => b.owner > 0);
+      if (!free.length) return null;
+      // prefer mid-sized buildings so offices are easy to spot
+      free.sort((a, b) => b.h - a.h);
+      const b = free[(Math.random() * Math.min(free.length, Math.ceil(free.length * 0.4))) | 0];
+      paint(b, firm);
+      return b;
+    },
+    rivalBuilding: (firm) => {
+      const list = buildings.filter((b) => b.owner === firm);
+      return list.length ? list[(Math.random() * list.length) | 0] : null;
+    },
+    assign: paint,
+    grow(b, f) {
+      b.grow = f;
+      anims.push({ b, t: 0 });
+    },
+    buildingTop: (b, out) => out.set(b.x, b.h * (b.grow || 1) + 0.9, b.z),
+    buildingSector: (b) => (b.dist && b.dist.sector != null ? b.dist.sector : -1),
+    focusOn(v) {
+      focus.to.set(v.x, 0, v.z);
+      focus.on = true;
+    },
     collapse,
     reset,
     setCity: buildCity,

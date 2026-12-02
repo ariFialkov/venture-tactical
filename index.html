@@ -29,10 +29,12 @@
     <div id="wire"><span class="wire-tag">MARKET WIRE</span><span id="wireText"></span></div>
 
     <section id="hud" class="card hidden">
-      <div class="hud-label">Your valuation</div>
-      <div class="hud-value" id="val">$0</div>
-      <div class="hud-row"><span class="chip" id="mult">1.00×</span><span class="rank" id="rank"></span></div>
-      <div class="pips" id="pips"></div>
+      <div class="hud-label">Net worth <span class="rank" id="rank"></span></div>
+      <div class="hud-top"><div class="hud-value" id="val">$0</div><span class="chip" id="mult">0.30×</span></div>
+      <canvas id="spark" width="200" height="44"></canvas>
+      <div class="hud-note" id="breakLabel"></div>
+      <div class="hud-cash"><span>💵 <b id="cash">$0</b></span><span class="pos" id="income">+$0/s</span></div>
+      <div class="buzz" id="buzzWrap"><span>Exit buzz</span><div class="bar"><i id="buzz"></i></div></div>
     </section>
 
     <section id="board" class="card hidden"></section>
@@ -41,10 +43,19 @@
 
     <section id="actions" class="hidden"></section>
 
+    <nav id="dock" class="hidden">
+      <button data-list="assets">🏢<span>Portfolio</span></button>
+      <button data-list="sectors">🏙️<span>Districts</span></button>
+      <button data-list="rivals">⚔️<span>Rivals</span></button>
+      <button id="dockHq">★<span>HQ</span></button>
+    </nav>
+
+    <section id="sheet" class="card hidden"></section>
+
     <section id="lobby" class="card">
       <h1>Found your startup</h1>
       <div class="city-tag" id="cityTag"></div>
-      <p class="sub">Pick your seed capital, make your moves each quarter, and reach an exit before the market eats you alive.</p>
+      <p class="sub">Your stake buys an HQ. Open offices, upgrade them, outplay rivals and grow your net worth until an exit arrives — or it all comes crashing down.</p>
       <p class="hint">Drag to move · pinch or scroll to zoom · two fingers or right-drag to rotate</p>
       <div class="stakes" id="stakes"></div>
       <button class="cta" id="startBtn">Launch — <span id="startStake"></span></button>
@@ -67,8 +78,8 @@
       <div class="card modal-card info-card">
         <button class="icon-btn close" id="infoClose" aria-label="Close">✕</button>
         <h2>How Venture Tactical works</h2>
-        <p>Each round you stake seed capital and run a startup through six quarters. At the end you either <b>exit</b> at a multiple of your stake or go <b>bankrupt</b> and lose it.</p>
-        <p class="notice"><b>This is a game of chance.</b> The final result of every round is drawn at random before the round begins. Your tactical moves shape how the story plays out, not what the round pays. Rival firms are simulated by the game, not other players.</p>
+        <p>Your stake buys a headquarters. From there you earn cash, open and upgrade offices in the city's districts, and make moves against rival firms while your net worth grows. Each round ends with either an <b>exit</b> (an acquisition or IPO that pays a multiple of your stake) or a <b>crash</b> that loses it.</p>
+        <p class="notice"><b>This is a game of chance.</b> The final result of every round is drawn at random before the round begins. Your moves change how your company grows and what happens along the way, but not what the round pays: the market, the timing of the exit and the deal terms are steered to the drawn result. Rival firms are simulated by the game, not other players.</p>
         <table id="paytable"></table>
         <p class="fine" id="rtp"></p>
         <p class="fine">Before each round you are shown a commit (a hash of the round's secret seed). After the round the seed is revealed so the result can be checked against it. Balances are play credits with no cash value.</p>
