@@ -228,3 +228,5 @@ td:nth-child(n + 2), th:nth-child(n + 2) { text-align: right; }
 }
 
 @media (max-width: 720px) { .brand-text { display: none; } .sub { font-size: 13px; margin-bottom: 10px; } #lobby { padding: 16px; } }
+
+.city-tag { display: inline-block; background: #e3e9ff; color: var(--blue-d); border-radius: 999px; padding: 4px 14px; font-weight: 800; font-size: 13px; margin-bottom: 8px; }

@@ -137,7 +137,7 @@ export function buildLandmark(def) {
 
     // ---------------- Paris ----------------
     case 'eiffel': {
-      const iron = '#8a6b52';
+      const iron = def.color || '#8a6b52';
       const legGeo = new THREE.BoxGeometry(0.34, 3.3, 0.34);
       for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
         const leg = put(legGeo, iron, sx * 1.1, 1.5, sz * 1.1);
@@ -197,7 +197,7 @@ export function buildLandmark(def) {
       break;
     }
     case 'grandearche': {
-      const w = '#f1f3f7';
+      const w = def.color || '#f1f3f7';
       b(w, -1.0, 0, 0, 0.35, 2.4, 1.9);
       b(w, 1.0, 0, 0, 0.35, 2.4, 1.9);
       b(w, 0, 2.05, 0, 2.35, 0.35, 1.9);
@@ -270,6 +270,69 @@ export function buildLandmark(def) {
       b('#a9c6e4', 0, 0, 0, 0.5, 9.2, 0.5, 0, GLASS);
       b('#c8d7e6', 1.0, 0, 0.5, 0.55, 7.4, 0.55, 0, GLASS);
       b('#8eabd0', -0.9, 0, -0.4, 0.6, 6.4, 0.5, 0, GLASS);
+      break;
+    // ---------------- shared / other cities ----------------
+    case 'tower': {
+      // parametric skyscraper / mast: h, w, taper (top width ratio), seg, color, spire, pods [[y, r, h, color]]
+      const { h, w = 1, taper = 1, seg = 4, color = '#9fc3e6', spire = 0 } = def;
+      const k = seg === 4 ? 1 / sq / 2 : 0.5;
+      c(color, 0, 0, 0, w * k, h, w * taper * k, seg, def.matte ? undefined : GLASS);
+      for (const [y, r, ph, pc] of def.pods || []) c(pc || color, 0, y, 0, r, ph, r, 16);
+      if (spire) c('#dfe6ee', 0, h, 0, 0.06, spire, 0.01, 8);
+      break;
+    }
+    case 'pagoda': {
+      const tiers = def.tiers || 5;
+      const wall = def.color || '#d9482f';
+      const roof = def.roof || '#4a5568';
+      let y = 0;
+      for (let i = 0; i < tiers; i++) {
+        const w = (def.w || 1.3) * (1 - i * 0.13);
+        b(wall, 0, y, 0, w, 0.5, w);
+        c(roof, 0, y + 0.5, 0, (w * 1.55) / sq / 2, 0.24, (w * 0.8) / sq / 2, 4);
+        y += 0.74;
+      }
+      c('#e3b93c', 0, y, 0, 0.05, 0.9, 0.01, 6);
+      break;
+    }
+    case 'khalifa': {
+      const col = '#c3d6e8';
+      let y = 0;
+      for (let i = 0; i < 9; i++) {
+        const r = 1.15 * (1 - i / 9.6);
+        const hh = 1.9 - i * 0.07;
+        const m = c(col, 0, y, 0, r, hh, r * 0.9, 6, GLASS);
+        m.rotation.y = i * 0.7;
+        y += hh - 0.25;
+      }
+      c('#dfe6ee', 0, y, 0, 0.09, 3.2, 0.01, 8);
+      break;
+    }
+    case 'burjarab': {
+      const sail = c('#f7fafc', 0, 0, 0, 0.9, 6.4, 0.5, 20);
+      sail.scale.set(1, 1, 0.42);
+      b('#7fc4e8', 0.05, 0, 0, 0.5, 5.6, 0.5, 0, GLASS);
+      c('#f7fafc', -0.5, 0, 0, 0.07, 7.6, 0.02, 8);
+      put(new THREE.CylinderGeometry(0.4, 0.4, 0.06, 16), '#f7fafc', 0.75, 5.2, 0);
+      break;
+    }
+    case 'opera': {
+      b('#e8d9c4', 0, 0, 0, 2.3, 0.22, 1.7);
+      for (const z of [-0.42, 0.42])
+        for (let i = 0; i < 3; i++) {
+          const shell = put(domeGeo, '#ffffff', -0.75 + i * 0.6, 0.2, z, { roughness: 0.4 });
+          const s = 0.42 + i * 0.16;
+          shell.scale.set(s * 0.55, s * 2.1, s * 0.8);
+          shell.rotation.z = 0.5;
+        }
+      break;
+    }
+    case 'block':
+      b(def.color || '#e8e2d6', 0, 0, 0, def.w || 1.6, def.h || 0.7, def.d || 0.8);
+      if (def.light) {
+        c('#ffffff', (def.w || 1.6) * 0.4, def.h || 0.7, 0, 0.1, 1.1, 0.07, 10);
+        c('#e0535f', (def.w || 1.6) * 0.4, (def.h || 0.7) + 1.1, 0, 0.13, 0.16, 0.05, 10);
+      }
       break;
     case 'stacks':
       b('#a8674e', 0, 0, 0, 2.6, 1.1, 1.3);

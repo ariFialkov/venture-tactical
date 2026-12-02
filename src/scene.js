@@ -235,15 +235,16 @@ export function createScene(canvas, firstCity) {
     const boardPoly = [[-B, -B], [B, -B], [B, B], [-B, B]];
     for (const poly of C.land || [boardPoly]) cityGroup.add(polyMesh(poly.map(([x, z]) => [Math.max(-B, Math.min(B, x)), Math.max(-B, Math.min(B, z))]), 0, C.ground, 0.22));
 
-    const river = C.river ? smooth(C.river.pts, 240) : null;
-    if (river) {
-      const vis = river.filter(([x, z]) => Math.abs(x) <= B && Math.abs(z) <= B);
-      cityGroup.add(ribbon(vis, C.river.w + 0.36, 0.008, '#fbf8f1'), ribbon(vis, C.river.w, 0.016, C.water));
+    const inLand = (x, z) => !C.land || C.land.some((p) => inPoly(p, x, z));
+    const rivers = (C.rivers || (C.river ? [C.river] : [])).map((r) => ({ w: r.w, pts: smooth(r.pts, 240) }));
+    for (const r of rivers) {
+      const vis = r.pts.filter(([x, z]) => Math.abs(x) <= B && Math.abs(z) <= B && inLand(x, z));
+      if (vis.length > 1) cityGroup.add(ribbon(vis, r.w + 0.36, 0.008, '#fbf8f1'), ribbon(vis, r.w, 0.016, C.water));
     }
     for (const isl of C.islands || []) cityGroup.add(polyMesh(isl, 0.05, C.ground, 0.06));
     for (const p of C.parks || []) cityGroup.add(polyMesh(p, 0.024, '#bfe8c4'));
     for (const h of C.hills || []) {
-      const m = new THREE.Mesh(sphere, plain('#bfe8c4'));
+      const m = new THREE.Mesh(sphere, plain(h.color || '#bfe8c4'));
       m.scale.set(h.r, h.h, h.r);
       m.position.set(h.at[0], 0, h.at[1]);
       m.receiveShadow = true;
@@ -253,10 +254,9 @@ export function createScene(canvas, firstCity) {
     for (const a of avenues) cityGroup.add(ribbon(a.pts, a.w * 0.62, 0.02, '#ffffff'));
 
     // ---- spatial queries ----
-    const inLand = (x, z) => !C.land || C.land.some((p) => inPoly(p, x, z));
     const isWater = (x, z, m = 0) => {
       if (C.land && !(inLand(x - m, z - m) && inLand(x + m, z - m) && inLand(x + m, z + m) && inLand(x - m, z + m))) return true;
-      if (river && distToPath(river, x, z) < C.river.w / 2 + m + 0.25) return !(C.islands || []).some((p) => inPoly(p, x, z));
+      if (rivers.some((r) => distToPath(r.pts, x, z) < r.w / 2 + m + 0.25)) return !(C.islands || []).some((p) => inPoly(p, x, z));
       return false;
     };
     const inPark = (x, z) => (C.parks || []).some((p) => inPoly(p, x, z));
@@ -353,7 +353,7 @@ export function createScene(canvas, firstCity) {
             if (isWater(x, z, m * 0.8) || reserved(x, z, m * 0.7)) continue;
             if (inPark(x, z)) continue;
             add('tile', x, 0, z, lw + 0.001, 0.07, ld + 0.001, st.tint);
-            if (R() < (st.solid ? 0.015 : 0.05)) {
+            if (R() < (st.gap ?? (st.solid ? 0.015 : 0.05))) {
               // pocket park / plaza
               if (R() < 0.6) add('tree', x, 0.07, z, 0.5, 0.8, 0.5, '#7fd3a2', R() * 3);
               continue;
@@ -429,20 +429,24 @@ export function createScene(canvas, firstCity) {
     const spans = [...(C.spans || [])];
     const riverSpan = (x, z) => {
       let k = 0;
+      let rv = rivers[0];
       let best = Infinity;
-      river.forEach(([rx, rz], i) => {
-        const d = Math.hypot(rx - x, rz - z);
-        if (d < best) {
-          best = d;
-          k = i;
-        }
-      });
+      for (const r of rivers)
+        r.pts.forEach(([rx, rz], i) => {
+          const d = Math.hypot(rx - x, rz - z);
+          if (d < best) {
+            best = d;
+            k = i;
+            rv = r;
+          }
+        });
+      const river = rv.pts;
       const [ax, az] = river[Math.max(0, k - 2)];
       const [bx, bz] = river[Math.min(river.length - 1, k + 2)];
       const l = Math.hypot(bx - ax, bz - az);
       const nx = -(bz - az) / l;
       const nz = (bx - ax) / l;
-      const half = C.river.w / 2 + 0.55;
+      const half = rv.w / 2 + 0.55;
       return { a: [river[k][0] - nx * half, river[k][1] - nz * half], b: [river[k][0] + nx * half, river[k][1] + nz * half], type: 'plain' };
     };
     for (const [x, z] of C.bridges || []) spans.push(riverSpan(x, z));
@@ -456,7 +460,20 @@ export function createScene(canvas, firstCity) {
       deck.position.y = s.type === 'plain' ? 0.08 : 0.35;
       deck.castShadow = true;
       g.add(deck);
-      if (s.type === 'plain')
+      if (s.type === 'arch') {
+        const arch = new THREE.Mesh(new THREE.TorusGeometry(len * 0.42, 0.09, 6, 24, Math.PI), plain(s.color));
+        arch.scale.y = 0.55;
+        arch.position.y = 0.3;
+        arch.castShadow = true;
+        g.add(arch);
+        for (const sgn of [-1, 1]) {
+          const py = new THREE.Mesh(boxUp, plain('#e6dccb'));
+          py.scale.set(0.4, 1.3, 0.7);
+          py.position.set(sgn * len * 0.47, -0.2, 0);
+          py.castShadow = true;
+          g.add(py);
+        }
+      } else if (s.type === 'plain')
         for (let t = -len / 2 + 0.8; t < len / 2 - 0.5; t += 0.9) {
           const pier = new THREE.Mesh(boxUp, plain('#e6dfd0'));
           pier.scale.set(0.16, 0.3, 0.56);
@@ -466,16 +483,18 @@ export function createScene(canvas, firstCity) {
       else
         for (const sgn of [-1, 1]) {
           const tw = new THREE.Mesh(boxUp, plain(s.color));
-          tw.scale.set(0.32, 2.1, 0.62);
+          const th = s.h || 2.1;
+          tw.scale.set(0.32, th, 0.62);
           tw.position.set(sgn * len * 0.24, -0.2, 0);
           tw.castShadow = true;
           g.add(tw);
           for (const [x0, x1] of [[sgn * len * 0.24, sgn * len * 0.5], [sgn * len * 0.24, 0]]) {
             const cable = new THREE.Mesh(box, plain(s.color));
-            const cl = Math.hypot(x1 - x0, 1.45);
+            const drop = (s.h || 2.1) - 0.6;
+            const cl = Math.hypot(x1 - x0, drop);
             cable.scale.set(cl, 0.04, 0.04);
-            cable.position.set((x0 + x1) / 2, 1.15, 0);
-            cable.rotation.z = Math.atan2(-1.5, x1 - x0);
+            cable.position.set((x0 + x1) / 2, 0.4 + drop / 2, 0);
+            cable.rotation.z = Math.atan2(-drop, x1 - x0);
             g.add(cable);
           }
         }
@@ -525,7 +544,7 @@ export function createScene(canvas, firstCity) {
     cityGroup.add(carMesh);
 
     boats = [];
-    const lanes = C.boats ? C.boats.map((p) => smooth(p, 120)) : river ? [river] : [];
+    const lanes = C.boats ? C.boats.map((p) => smooth(p, 120)) : rivers.slice(0, 1).map((r) => r.pts);
     lanes.forEach((path, li) => {
       for (let k = 0; k < (C.boats ? 3 : 5); k++) {
         const g = new THREE.Group();

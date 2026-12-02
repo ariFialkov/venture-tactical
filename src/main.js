@@ -78,7 +78,12 @@ const store = JSON.parse(localStorage.getItem('vt.state') || 'null') || { balanc
 const save = () => localStorage.setItem('vt.state', JSON.stringify(store));
 
 // ---------- world ----------
-if (!CITIES[store.city]) store.city = 'london';
+// Every round is played in a randomly drawn city (never the same one twice in a row).
+function drawCity() {
+  const ids = Object.keys(CITIES).filter((id) => id !== store.city);
+  store.city = ids[(Math.random() * ids.length) | 0];
+}
+drawCity();
 const world = createScene($('c'), store.city);
 const rivals = FIRMS.map((_, i) => (i ? 0.8 + Math.random() * 0.7 : 1)); // index 0 unused
 let state = 'lobby';
@@ -169,22 +174,7 @@ function renderLobby() {
     };
     $('stakes').appendChild(b);
   }
-  $('cities').innerHTML = '';
-  for (const id in CITIES) {
-    const b = document.createElement('button');
-    b.className = 'stake city' + (id === store.city ? ' on' : '');
-    b.textContent = `${CITIES[id].flag} ${CITIES[id].name}`;
-    b.onclick = () => {
-      if (id === store.city) return;
-      store.city = id;
-      save();
-      world.setCity(id);
-      relabel();
-      seedMarket();
-      renderLobby();
-    };
-    $('cities').appendChild(b);
-  }
+  $('cityTag').textContent = `${CITIES[store.city].flag} This round: ${CITIES[store.city].name}`;
   const broke = store.balance < STAKES[0];
   $('startBtn').disabled = broke;
   $('refill').classList.toggle('hidden', !broke);
@@ -408,7 +398,12 @@ function backToLobby() {
   timers = [];
   round = null;
   state = 'lobby';
+  drawCity();
+  save();
+  world.setCity(store.city);
   world.reset();
+  relabel();
+  seedMarket();
   v = shown = 1;
   $('val').classList.remove('up', 'down');
   world.setValue(0, 1);
@@ -521,4 +516,4 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 }
 
 // test hook (dev only): lets automated checks force a tier without touching the draw code
-if (import.meta.env.DEV) window.__vt = { store, get round() { return round; }, get state() { return state; } };
+if (import.meta.env.DEV) window.__vt = { store, setCity(id) { store.city = id; world.setCity(id); relabel(); seedMarket(); renderLobby(); }, get round() { return round; }, get state() { return state; } };
