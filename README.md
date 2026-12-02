@@ -15,8 +15,8 @@ npm run build    # production build in dist/ (static, host anywhere over HTTPS)
 ## How a round works
 
 It plays as an idle tycoon sim built on the original design document: you found a
-company in one industry, grow it through the industry web, and are paid whatever it is
-worth when the exit comes.
+company in one industry, grow it through the industry web, and decide which exit offer to
+take.
 
 - **Founding.** Once the city is drawn you choose an industry (12 to start from;
   Technology must be unlocked in play), a sub-industry for your first venture, and how the
@@ -45,23 +45,29 @@ worth when the exit comes.
 - **Covert moves** pay well but can get you caught: a fine and a lock-out.
 - **Threats** are announced a few seconds ahead and can be defended, hedged, or headed off
   by a partnership or lawsuit.
-- **Ending.** Net worth arrives at its final value and holds there while a buyer values
-  the company; you are paid exactly that. There is no crash to zero.
+- **Exit offers.** The company starts at 30% of the stake and grows until a buyer makes
+  an offer. Take it and that is your payout. Hold out and the next offer may be bigger,
+  but one offer is the hidden peak: hold past it and your value falls. On the way down
+  there may be a smaller rescue offer or two; otherwise the company goes to zero.
+  Offers wait for your decision (no timer).
 
-### How this ties to the fixed result
+### How this ties to the fixed script
 
-1. **Outcome draw** (`src/fair.js`) – before the round, `SHA-256(seed:clientSeed:round)`
-   picks a payout band from `TIERS` and a point inside it, so results are uneven amounts
-   (never zero; lowest band 0.04×–0.40×; ~95% RTP). The seed's hash is shown before the
-   round and the seed is revealed afterwards.
-2. **Plan** (`plan()` in `src/main.js`) – picks the round length, a growth curve and a
-   list of timed market shocks that add up to exactly the drawn result.
-3. **Simulation** (`tick()`) – net worth follows `plan + offset`. Player moves shift value
-   between cash and assets and push `offset` up or down (a pay-off now, repaid through
-   slower market growth as it decays). Success rolls on risky moves are real, but only
-   affect the path.
-4. **Settle** – in the last seconds the books lock, `offset` drains away and net worth
-   rests on the drawn result; the exit deal is signed at that value.
+1. **Script draw** (`src/fair.js`) – before the round, `SHA-256(seed:clientSeed:round)`
+   seeds `buildScript()`, which lays out the whole ladder: the offers on the way up (the
+   last one is the peak) and any rescue offers after it. The seed's hash is shown before
+   the round; the seed and ladder are revealed afterwards.
+2. **RTP 96%.** A first offer arrives in 92% of rounds, worth 0.55×–1.54× the stake
+   (0.92 × mean 1.043 = 0.96). After each declined offer the next is `g` times bigger
+   with probability `(1 − S) / (g − S)`, where `S = 0.3` is the expected rescue value past
+   the peak. That makes holding and taking equal in expectation at every offer on the way
+   up, so every strategy returns 96% unless it refuses rescue offers (which returns less).
+   Simulated over 3M rounds: taking the 1st, 2nd or 3rd offer each returns 96.0%.
+3. **Simulation** (`startSeg()` / `tick()`) – net worth is walked from one scripted level
+   to the next with growth, news and shocks. Player moves shift value between cash and
+   assets and push net worth off the path for a while (`R.offset`); success rolls on
+   risky moves are real but only affect the path. The only decision that changes the
+   payout is which offer is taken.
 
 ## The map
 
@@ -95,3 +101,5 @@ To add a city, add an entry to `CITIES`; new landmark types go in `landmarks.js`
 - Balances here are local play credits.
 - The in-game "?" panel states that results are chance-based and rivals are simulated.
   Keep an equivalent disclosure; most gambling regulators require it.
+- The server must also own the offer decisions (take / hold) and persist a round in
+  progress: today a round abandoned mid-way simply loses the stake.

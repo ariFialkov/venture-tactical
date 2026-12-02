@@ -34,7 +34,7 @@
       <canvas id="spark" width="200" height="44"></canvas>
       <div class="hud-note" id="breakLabel"></div>
       <div class="hud-cash"><span>💵 <b id="cash">$0</b></span><span class="pos" id="income">+$0/s</span></div>
-      <div class="buzz" id="buzzWrap"><span>Exit buzz</span><div class="bar"><i id="buzz"></i></div></div>
+      <div class="buzz" id="buzzWrap"><span>Buyer interest</span><div class="bar"><i id="buzz"></i></div></div>
     </section>
 
     <section id="board" class="card hidden"></section>
@@ -55,7 +55,7 @@
     <section id="lobby" class="card">
       <h1>Found your startup</h1>
       <div class="city-tag" id="cityTag"></div>
-      <p class="sub">Pick an industry, start ventures, unlock the industry web, and deal with or take over rivals. When the exit comes you are paid whatever your company is worth.</p>
+      <p class="sub">Build your company until a buyer makes an exit offer. Take the money, or hold out for a bigger one — but hold past the peak and your value starts to fall.</p>
       <p class="hint">Drag to move · pinch or scroll to zoom · two fingers or right-drag to rotate</p>
       <div class="stakes" id="stakes"></div>
       <button class="cta" id="startBtn">Launch — <span id="startStake"></span></button>
@@ -86,11 +86,11 @@
       <div class="card modal-card info-card">
         <button class="icon-btn close" id="infoClose" aria-label="Close">✕</button>
         <h2>How Venture Tactical works</h2>
-        <p>Your stake founds a company in the industry you choose. You earn cash, start ventures, unlock neighbouring industries in the industry web, and deal with or take over rival firms while your net worth moves. Each round ends with an <b>exit</b>: your company is sold or listed, and you are paid its final value.</p>
-        <p class="notice"><b>This is a game of chance.</b> The final value of every round is drawn at random before the round begins. Your moves change how your company gets there and what happens along the way, but not what the round pays: the market, the news and the timing of the exit are steered to the drawn result. Most rounds end below your stake. Rival firms are simulated by the game, not other players.</p>
+        <p>Your stake founds a company worth a fraction of it. It grows until a buyer makes an <b>exit offer</b>. Take it and you are paid that amount. Hold out and the next offer may be bigger — but one of the offers is the <b>peak</b>, and you are not told which. Hold past the peak and your value falls: you may get a smaller rescue offer on the way down, or lose everything.</p>
+        <p class="notice"><b>This is a game of chance.</b> The whole ladder of offers (how many, how big, where the peak is and what follows it) is drawn at random before the round begins. The only decision that changes what you are paid is which offer you take. Building ventures, unlocking industries and moving against rivals changes how your company gets from one offer to the next, not the offers themselves. About 1 round in 12 never gets an offer. Rival firms are simulated by the game, not other players.</p>
         <table id="paytable"></table>
         <p class="fine" id="rtp"></p>
-        <p class="fine">Before each round you are shown a commit (a hash of the round's secret seed). After the round the seed is revealed so the result can be checked against it. Balances are play credits with no cash value.</p>
+        <p class="fine">Before each round you are shown a commit (a hash of the round's secret seed). After the round the seed and the full offer ladder are revealed so it can be checked against the commit. Balances are play credits with no cash value.</p>
       </div>
     </div>
 

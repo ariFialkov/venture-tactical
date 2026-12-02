@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { createScene, FIRMS, SECTORS } from './scene.js';
 import { CITIES } from './cities.js';
-import { TIERS, RTP, drawOutcome, randomSeed, sha256Hex } from './fair.js';
+import { RTP, P_OFFER, buildScript, mulberry32, drawOutcome, randomSeed, sha256Hex } from './fair.js';
 
 const $ = (id) => document.getElementById(id);
 const fmt = (x) => '$' + x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -13,8 +13,6 @@ const gauss = (r) => Math.sqrt(-2 * Math.log(1 - r() * 0.9999)) * Math.cos(2 * M
 
 const STAKES = [10, 25, 50, 100, 250];
 const START = 0.3; // your HQ + seed cash are worth 30% of the stake on day one
-const EXIT_SECS = 9;
-const SETTLE = 9; // seconds the result holds steady before the deal is signed
 const MAX_OFFICES = 12;
 const CLIENTS = ['Acme Robotics', 'Bluebird Health', 'Sunrise Foods', 'Polar Logistics', 'Maple Bank', 'Zephyr Air', 'Lumen Media', 'Coral Hotels'];
 const BUYERS = ['Monolith Holdings', 'Apex Global', 'Meridian Partners', 'Titan & Rowe'];
@@ -282,11 +280,12 @@ const GOALS = [
 // =====================================================================
 // Round simulation
 // =====================================================================
-// The payout multiple is fixed by drawOutcome() before the round starts.
-// plan() lays out a growth curve and a list of market shocks that lead net worth
-// to exactly that result, where it settles before the exit deal is signed.
-// Player moves shift value between cash and assets and push net worth above or
-// below the curve for a while (R.offset).
+// drawOutcome() fixes the round's script before it starts: a ladder of exit offers
+// that rises to a hidden peak, then what happens if the peak offer is refused.
+// The simulation walks net worth from one scripted level to the next (startSeg);
+// player moves shift value between cash and assets and push net worth above or
+// below that path for a while (R.offset). The only thing that changes the payout
+// is which offer the player takes.
 
 const netWorth = () => R.cash + R.assets.reduce((s, a) => s + a.value, 0);
 const unit = () => Math.max(0.03 * R.stake, 0.07 * netWorth()); // price scale for moves
@@ -327,13 +326,18 @@ function route(j) {
   return best;
 }
 
-function plan(M, rnd, S) {
-  const T = 70 + rnd() * 45 + 12 * Math.log10(Math.max(1, M));
-  const Tg = T - SETTLE; // growth ends here; the last seconds hold steady at the result
-  const total = Math.log(M / START);
-  let drift = Math.max(0.25, 0.65 * total + 0.15);
+/** Plan the path from the current level to the next scripted level over `dur` seconds. */
+function startSeg(kind, to, dur) {
+  const rnd = R.rnd;
+  const from = R.level;
+  const up = to > from;
+  const total = Math.log(to / from);
+  const t0 = R.t;
+  const T = t0 + dur;
+  const Tg = T - 3; // the last seconds settle onto the level
+  let drift = up ? Math.max(0.15, 0.65 * total + 0.1) : 0.4 * total;
   const events = [];
-  for (let t = 10 + rnd() * 4; t < Tg - 7; t += 8 + rnd() * 5) events.push({ t, j: (rnd() < 0.55 ? 1 : -1) * (0.06 + 0.16 * rnd()) });
+  for (let t = t0 + 5 + rnd() * 4; t < Tg - 4; t += 7 + rnd() * 5) events.push({ t, j: up ? (rnd() < 0.6 ? 1 : -1) * (0.05 + 0.14 * rnd()) : -(0.05 + 0.15 * rnd()) });
   if (events.length) {
     // shift the shocks so that drift + shocks add up to the planned total
     const shift = (total - drift - events.reduce((s, e) => s + e.j, 0)) / events.length;
@@ -342,17 +346,113 @@ function plan(M, rnd, S) {
   }
   drift = total - events.reduce((s, e) => s + e.j, 0);
   const phase = rnd() * 6.28;
-  const curve = (t) => {
-    const u = clamp(t / Tg, 0, 1);
-    return drift * Math.pow(u, 0.8) + 0.035 * Math.sin(u * 19 + phase) * Math.sin(Math.PI * u);
-  };
-  // "Exit buzz": sometimes the end is telegraphed early, sometimes late; false alarms happen too
-  const buzz = [{ t0: Tg - (rnd() < 0.65 ? 6 + rnd() * 14 : 1), t1: Tg, peak: 1 }];
-  if (rnd() < 0.6 && T > 60) {
-    const t0 = 15 + rnd() * (T - 55);
-    buzz.push({ t0, t1: t0 + 10 + rnd() * 8, peak: 0.35 + rnd() * 0.4, fade: true });
+  const pow = up ? 0.8 : 1.4; // falls start slowly, then gather pace
+  Object.assign(R, {
+    seg: { kind, t0, dur },
+    base0: R.stake * from,
+    jsum: 0,
+    events,
+    T,
+    Tg,
+    level: to,
+    curve: (t) => {
+      const u = clamp((t - t0) / (Tg - t0), 0, 1);
+      return drift * Math.pow(u, pow) + 0.03 * Math.sin(u * 15 + phase) * Math.sin(Math.PI * u);
+    },
+  });
+}
+
+/** The current stretch of the script has played out: an offer arrives, or the end does. */
+function segEnd() {
+  const sc = R.script;
+  if (R.seg.kind === 'bust') return bust();
+  if (R.seg.kind === 'flop') {
+    toast(fill(pick(FATAL, R.rnd)), 'neg');
+    world.shake(0.5);
+    return startSeg('bust', Math.max(0.01, R.level * 0.04), 7 + R.rnd() * 7);
   }
-  return { T, Tg, events, curve, buzz, base0: S * START };
+  showOffer(R.seg.kind === 'up' ? sc.ups[R.ui] : sc.downs[R.di]);
+}
+
+function showOffer(v) {
+  const up = R.seg.kind === 'up';
+  R.hold = true;
+  R.threat = null;
+  R.boosts.length = 0;
+  R.offset = 0;
+  closeSheet();
+  $('dock').classList.add('hidden');
+  // the offer is for the company exactly as it stands
+  const pay = Math.round(R.stake * v * 100) / 100;
+  const k = pay / netWorth();
+  R.cash *= k;
+  R.assets.forEach((a) => (a.value *= k));
+  R.offer = { v, pay, n: ++R.offers };
+  const who = pick(BUYERS, R.rnd);
+  const el = $('actions');
+  el.innerHTML = `<div class="card offer ${up ? '' : 'rescue'}"><div class="who">${up ? `Exit offer #${R.offer.n} · ${who} wants to buy your company` : `Rescue offer · ${who} will still take it off your hands`}</div><div class="amt">${fmt(pay)}</div><div class="off-row"><b class="${v >= 1 ? 'pos' : 'neg'}">${v.toFixed(2)}× your ${fmt0(R.stake)} stake</b></div><div class="off-btns"><button class="cta gold" id="exitBtn">Take ${fmt(pay)}</button><button class="cta hold" id="holdBtn">${up ? 'Hold out for more' : 'Refuse'}</button></div><div class="off-risk">${up ? 'Hold out and the next offer could be bigger — or this could be the peak, and your value starts to fall.' : 'Your value is falling. Refuse and it keeps falling — another offer is unlikely.'}</div></div>`;
+  $('exitBtn').onclick = takeOffer;
+  $('holdBtn').onclick = declineOffer;
+  el.classList.remove('hidden');
+  world.focusHQ();
+  if (up) world.burst(world.firmPos(0), [0xffd54a, 0x12b886], 24, { up: 9 });
+}
+
+function takeOffer() {
+  if (!R || !R.offer || R.over) return;
+  R.over = true;
+  R.paid = R.offer.pay;
+  R.took = R.offer;
+  $('actions').classList.add('hidden');
+  world.setValue(0, R.offer.v);
+  if (R.offer.v > 1) world.confetti();
+  after(R.offer.v > 1 ? 1.8 : 0.7, finish);
+}
+
+function declineOffer() {
+  if (!R || !R.offer || R.over) return;
+  const sc = R.script;
+  const rnd = R.rnd;
+  R.lastOffer = R.offer;
+  R.offer = null;
+  R.hold = false;
+  $('actions').classList.add('hidden');
+  $('dock').classList.remove('hidden');
+  $('breakLabel').textContent = `Break-even ${fmt0(R.stake)} · last offer ${fmt(R.lastOffer.pay)}`;
+  if (R.seg.kind === 'up' && R.ui + 1 < sc.ups.length) {
+    R.ui++;
+    toast('You held out — the company keeps growing', 'you');
+    return startSeg('up', sc.ups[R.ui], 14 + rnd() * 12);
+  }
+  if (R.seg.kind === 'up') {
+    // that was the peak
+    R.turned = true;
+    after(2.5 + rnd() * 2, () => R && !R.over && toast('📉 The buyer walked away and the market has turned — your value is falling', 'neg'));
+  } else R.di++;
+  if (R.di < sc.downs.length) startSeg('down', sc.downs[R.di], 9 + rnd() * 13);
+  else startSeg('bust', Math.max(0.01, R.level * 0.04), 8 + rnd() * 10);
+}
+
+/** Nothing left to sell. */
+function bust() {
+  R.over = true;
+  R.threat = null;
+  R.paid = 0;
+  closeSheet();
+  $('dock').classList.add('hidden');
+  $('actions').classList.add('hidden');
+  world.focusHQ();
+  const rival = 1 + ((Math.random() * 5) | 0);
+  world.arc(world.firmPos(rival), world.firmPos(0), 0xff5263, () => {
+    if (!R) return;
+    world.collapse(0);
+    toast(`Creditors move in — ${FIRMS[rival].name} picks up what is left`, 'neg', -netWorth());
+    [...R.assets].forEach((a, k) => a.b && setTimeout(() => R && R.assets.includes(a) && removeAsset(a, rival), 200 + k * 180));
+    R.cash = 0;
+    R.assets.forEach((a) => (a.value = 0));
+    world.setValue(0, 0);
+  });
+  after(4.5, finish);
 }
 
 async function startRound() {
@@ -363,19 +463,21 @@ async function startRound() {
   store.nonce++;
   save();
   const proof = { seed: pending.seed, commit: pending.commit, client: store.clientSeed, nonce: store.nonce };
-  const { tier, m, rnd } = await drawOutcome(proof.seed, proof.client, proof.nonce);
+  const { script, rnd } = await drawOutcome(proof.seed, proof.client, proof.nonce);
   world.reset();
   const inds = IND.map((_, i) => i).sort(() => Math.random() - 0.5);
   R = {
     stake,
-    tier,
-    m,
-    payout: Math.round(stake * m * 100) / 100,
+    script,
     rnd,
     proof,
     t: 0,
     paused: true,
-    ...plan(m, rnd, stake),
+    level: START,
+    ui: 0,
+    di: 0,
+    offers: 0,
+    events: [],
     jsum: 0,
     offset: 0,
     boosts: [],
@@ -477,12 +579,14 @@ function found(ind, sub, al) {
   } else R.cash += R.stake * al.v;
   shown = netWorth();
   R.paused = false;
+  if (R.script.flop) startSeg('flop', R.script.flop, 20 + R.rnd() * 10);
+  else startSeg('up', R.script.ups[0], 22 + R.rnd() * 14);
   for (const id of ['hud', 'board', 'dock']) $(id).classList.remove('hidden');
   $('breakLabel').textContent = `Break-even ${fmt0(R.stake)} · ${IND[ind].icon} ${sub}`;
   world.focusHQ();
   toast(`You founded a ${sub} company: an HQ and a ${IND[ind].noun} in ${world.sectorName(IND[ind].zone)}`, 'you');
-  after(3, () => toast('Tip: open HQ → Web to see which industries you can unlock next', 'you'));
-  after(8, () => toast('Tap any building on the map to buy it', 'you'));
+  after(3, () => toast('Grow the company until a buyer makes an exit offer — then take it or hold out for more', 'you'));
+  after(9, () => toast('Tip: HQ → Web shows which industries you can unlock next', 'you'));
 }
 
 // ---------- money movement ----------
@@ -864,7 +968,7 @@ const zoneHeat = (z) => {
 };
 
 function openSheet(s) {
-  if (!R || R.over || R.paused || R.settling) return;
+  if (!R || R.over || R.paused || R.hold) return;
   sheet = s;
   let mark = null;
   if (s.type === 'sector') world.focusOn(world.padPos(s.i));
@@ -889,7 +993,7 @@ function closeSheet() {
 
 /** Something on the map was tapped. */
 function onPick(hit) {
-  if (!R || R.over || R.paused || R.settling) return;
+  if (!R || R.over || R.paused || R.hold) return;
   if (!hit) return closeSheet();
   if (hit.firm != null) return openSheet(hit.firm ? { type: 'rival', i: hit.firm } : { type: 'hq', tab: 'overview' });
   const mine = R.assets.find((a) => a.b === hit.b);
@@ -1399,21 +1503,9 @@ function tick(dt) {
     R.heat[i] = clamp(1 + R.fx[i] + 0.12 * Math.sin(R.t / 4 + i * 1.9), 0.3, 2.2);
   });
 
-  // the last seconds: deal talks. Net worth has arrived at the result and holds there.
-  if (!R.settling && R.t >= R.Tg) {
-    R.settling = true;
-    R.boosts.length = 0;
-    R.threat = null;
-    closeSheet();
-    $('dock').classList.add('hidden');
-    const el = $('actions');
-    el.innerHTML = '<div class="card threat ok"><div class="th-t">🤝 A buyer is at the table — the books are locked while the deal is valued</div><div class="timer"><i id="tbar"></i></div></div>';
-    el.classList.remove('hidden');
-  }
-
   R.base = R.base0 * Math.exp(R.curve(R.t) + R.jsum);
   const growth = Math.max(0, R.base - R.base0 * Math.exp(R.curve(t0) + R.jsum)) / dt;
-  R.offset *= Math.exp(-dt / (R.settling ? 1.6 : 14));
+  R.offset *= Math.exp(-dt / (R.t >= R.Tg ? 1 : 14));
   R.offset = clamp(R.offset, -0.3 * R.base, 0.6 * R.base);
 
   for (let i = R.boosts.length - 1; i >= 0; i--) {
@@ -1454,69 +1546,32 @@ function tick(dt) {
     a.prev = a.value;
   }
 
-  // exit buzz
-  let buzz = 0;
-  for (const b of R.buzz)
-    if (R.t > b.t0 && R.t < b.t1 + 6) {
-      const u = (R.t - b.t0) / (b.t1 - b.t0);
-      const lvl = b.fade ? b.peak * Math.sin(Math.PI * clamp(u, 0, 1)) : b.peak * clamp(u, 0, 1) ** 0.7;
-      if (R.t < b.t1 || !b.fade) buzz = Math.max(buzz, lvl);
-      if (!b.said && u > 0.35) {
-        b.said = true;
-        toast(pick(RUMOURS), 'you');
-      }
-    }
+  // buyer interest builds as the next offer approaches
+  const u = clamp((R.t - R.seg.t0) / R.seg.dur, 0, 1);
+  const buzz = { up: u, flop: 0.7 * Math.sin(Math.PI * Math.min(1, u * 1.15)), down: 0.6 * u, bust: 0 }[R.seg.kind];
   R.buzzLevel += (buzz - R.buzzLevel) * Math.min(1, dt * 2);
 
   world.setValue(0, netWorth() / R.stake);
-  if (R.t >= R.T) endGame();
+  if (R.t >= R.T) segEnd();
 }
 
 // ---------- endings ----------
-function endGame() {
-  R.over = true;
-  R.threat = null;
-  closeSheet();
-  $('dock').classList.add('hidden');
-  world.focusHQ();
-  const { tier, stake, payout } = R;
-  const ipo = /IPO/.test(tier.name);
-  const low = R.m < 1;
-  // settle the last cent: the deal price is the drawn result
-  const k = payout / netWorth();
-  R.cash *= k;
-  R.assets.forEach((a) => (a.value *= k));
-  const who = ipo ? 'The exchange approves your listing' : low ? `${pick(BUYERS, R.rnd)} offers to take the company off your hands` : `${pick(BUYERS, R.rnd)} makes an offer for your company`;
-  R.deadline = clock + EXIT_SECS;
-  const el = $('actions');
-  el.innerHTML = `<div class="card offer"><div class="who">${who} · ${tier.name}</div><div class="off-row"><span>Valued at your net worth</span><b class="${low ? 'neg' : 'pos'}">${R.m.toFixed(2)}× your stake</b></div><div class="amt">${fmt(payout)}</div><button class="cta gold" id="exitBtn">${ipo ? 'Ring the bell' : 'Sign the deal'} — ${fmt(payout)}</button><div class="timer"><i id="tbar"></i></div></div>`;
-  $('exitBtn').onclick = takeExit;
-  el.classList.remove('hidden');
-  toast(ipo ? 'IPO day!' : low ? 'The board votes to sell' : 'The deal is on the table', low ? 'you' : 'pos');
-}
-
-function takeExit() {
-  if (!R || !R.deadline) return;
-  R.deadline = 0;
-  $('actions').classList.add('hidden');
-  world.setValue(0, R.m);
-  if (R.m > 1) world.confetti();
-  after(R.m > 1 ? 1.8 : 0.7, () => finish(R.m));
-}
-
-function finish(m) {
-  const { stake, tier, proof } = R;
-  const payout = R.payout;
-  store.balance = Math.round((store.balance + payout) * 100) / 100;
+function finish() {
+  const { stake, proof, script, paid } = R;
+  const m = paid / stake;
+  store.balance = Math.round((store.balance + paid) * 100) / 100;
   save();
   state = 'result';
+  const peak = script.ups[script.ups.length - 1];
+  const peakPay = peak ? Math.round(stake * peak * 100) / 100 : 0;
   $('balance').textContent = fmt0(store.balance);
-  $('resEmoji').textContent = m < 0.4 ? '🧾' : m < 1 ? '📉' : m >= 10 ? '🦄' : m >= 3 ? '🚀' : '🤝';
-  $('resTitle').textContent = tier.name;
+  $('resEmoji').textContent = paid === 0 ? '💥' : m < 1 ? '📉' : m >= 10 ? '🦄' : m >= 3 ? '🚀' : '🤝';
+  $('resTitle').textContent = paid === 0 ? (script.flop ? 'No buyer ever came' : 'You held on too long') : m < 1 ? 'Sold at a loss' : m < 2 ? 'A solid exit' : m < 5 ? 'A great exit' : m < 10 ? 'A blockbuster exit' : 'Unicorn exit';
   $('resMult').textContent = m.toFixed(2) + '×';
   $('resMult').classList.toggle('loss', m < 1);
-  $('resLine').textContent = `${fmt0(stake)} stake → ${fmt(payout)} paid out`;
-  $('resProof').innerHTML = `Commit (shown before the round): ${proof.commit}<br>Seed: ${proof.seed}<br>Client seed: ${proof.client} · Round: ${proof.nonce}<br>Result = SHA-256("seed:client:round"), first 13 hex digits pick the payout band; the next 11 place the result inside it. Multiple: ${m}×.`;
+  const best = script.flop ? 'This company was never going to attract a buyer.' : R.took && !R.turned && R.took.n === script.ups.length ? `You sold at the very top: offer #${script.ups.length} was the peak.` : `The peak this round was offer #${script.ups.length}: ${fmt(peakPay)}.${R.took && !R.turned ? ` You took offer #${R.took.n}.` : ''}`;
+  $('resLine').innerHTML = `${fmt0(stake)} stake → <b>${fmt(paid)}</b> paid out<br><span class="res-best">${best}</span>`;
+  $('resProof').innerHTML = `Commit (shown before the round): ${proof.commit}<br>Seed: ${proof.seed}<br>Client seed: ${proof.client} · Round: ${proof.nonce}<br>SHA-256("seed:client:round") seeds the offer ladder (see buildScript in fair.js).<br>Offers on the way up: ${script.ups.map((v) => v + '×').join(', ') || 'none'}<br>Rescue offers after the peak: ${script.downs.map((v) => v + '×').join(', ') || 'none'}`;
   $('result').classList.remove('hidden');
 }
 
@@ -1618,6 +1673,7 @@ function renderHud(dt) {
   $('mult').textContent = (shown / R.stake).toFixed(2) + '×';
   $('cash').textContent = fmt(R.cash);
   $('income').textContent = '+' + fmt(R.income) + '/s';
+  $('hud').classList.toggle('falling', !!R.turned || R.seg?.kind === 'bust');
   $('buzz').style.width = (R.buzzLevel * 100).toFixed(0) + '%';
   $('buzzWrap').classList.toggle('hot', R.buzzLevel > 0.7);
   hudT -= dt;
@@ -1635,7 +1691,7 @@ function renderHud(dt) {
     refreshSheet();
     const b = $('defBtn');
     if (b && R.threat) b.disabled = R.threat.cost > R.cash;
-    if (!R.paused && !R.settling) checkGoals();
+    if (!R.paused && !R.hold) checkGoals();
     SECTORS.forEach((_, i) => {
       const [, c] = heatWord(zoneHeat(i));
       sectorLabels[i].lastChild.className = 'heat ' + c;
@@ -1658,14 +1714,9 @@ function frame(now) {
     }
 
   if (R && state === 'round') {
-    if (!R.over && !R.paused) tick(dt);
+    if (!R.over && !R.paused && !R.hold) tick(dt);
     const bar = $('tbar');
-    if (R.deadline) {
-      const left = R.deadline - clock;
-      if (bar) bar.style.transform = `scaleX(${Math.max(0, left / EXIT_SECS)})`;
-      if (left <= 0) takeExit();
-    } else if (bar && R.settling) bar.style.transform = `scaleX(${clamp((R.T - R.t) / SETTLE, 0, 1)})`;
-    else if (bar && R.threat) bar.style.transform = `scaleX(${clamp((R.threat.until - R.t) / 6, 0, 1)})`;
+    if (bar && R.threat) bar.style.transform = `scaleX(${clamp((R.threat.until - R.t) / 6, 0, 1)})`;
   }
 
   ambient(dt);
@@ -1701,10 +1752,23 @@ $('refill').onclick = () => {
 $('infoBtn').onclick = () => $('info').classList.remove('hidden');
 $('infoClose').onclick = () => $('info').classList.add('hidden');
 $('info').onclick = (e) => e.target.id === 'info' && $('info').classList.add('hidden');
-$('paytable').innerHTML =
-  '<tr><th>Outcome</th><th>Pays</th><th>Chance</th></tr>' +
-  TIERS.map((t) => `<tr><td>${t.name}</td><td>${t.lo}× – ${t.hi}×</td><td>${(t.p * 100).toFixed(t.p < 0.01 ? 2 : 1)}%</td></tr>`).join('');
-$('rtp').textContent = `Long-run return to player: ${(RTP * 100).toFixed(1)}%.`;
+{
+  // how high do peaks go? estimated from a large sample of scripts
+  const r = mulberry32(20260101);
+  const N = 200000;
+  const marks = [1, 2, 5, 10, 25, 50];
+  const hit = marks.map(() => 0);
+  for (let k = 0; k < N; k++) {
+    const sc = buildScript(r);
+    const peak = sc.ups[sc.ups.length - 1] || 0;
+    marks.forEach((m, n) => peak >= m && hit[n]++);
+  }
+  $('paytable').innerHTML =
+    '<tr><th>Peak offer reaches</th><th>Chance</th></tr>' +
+    `<tr><td>No offer at all</td><td>${((1 - P_OFFER) * 100).toFixed(0)}%</td></tr>` +
+    marks.map((m, n) => `<tr><td>${m}× your stake or more</td><td>${((hit[n] / N) * 100).toFixed(hit[n] / N < 0.01 ? 2 : 1)}%</td></tr>`).join('');
+}
+$('rtp').textContent = `Long-run return to player: ${(RTP * 100).toFixed(0)}% whichever offer you take on the way up. Refusing rescue offers lowers it.`;
 $('hqBtn').onclick = () => world.focusHQ();
 $('mapBtn').onclick = () => world.overview();
 document.querySelectorAll('#dock [data-go]').forEach((b) => (b.onclick = () => openSheet(b.dataset.go === 'hq' ? { type: 'hq', tab: 'overview' } : { type: b.dataset.go })));

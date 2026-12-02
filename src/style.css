@@ -427,3 +427,15 @@ td:nth-child(n + 2), th:nth-child(n + 2) { text-align: right; }
 .web-key { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; color: var(--muted); margin: 2px 2px 0; }
 .web-key i { width: 14px; height: 4px; border-radius: 2px; margin-left: 6px; }
 .web-key span { margin-left: auto; }
+
+/* ---------- exit offers ---------- */
+.off-btns { display: flex; gap: 8px; margin-top: 10px; }
+.off-btns .cta { flex: 1; font-size: 16px; padding: 12px 6px; }
+.cta.hold { background: #eef1f8; color: #1c2440; border-bottom-color: #cfd6e6; }
+.off-risk { font-size: 12px; font-weight: 600; color: var(--muted); margin-top: 8px; line-height: 1.4; }
+.offer.rescue { border-color: var(--red); }
+.offer .amt { font-size: 38px; }
+.res-best { font-size: 13px; color: var(--muted); font-weight: 600; }
+#hud.falling .hud-value { color: var(--red); }
+#hud.falling #mult { background: #ffecef; color: var(--red); }
+#hud.falling #mult::after { content: ' 📉'; }
