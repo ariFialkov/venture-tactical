@@ -14,49 +14,54 @@ npm run build    # production build in dist/ (static, host anywhere over HTTPS)
 
 ## How a round works
 
-It plays as an idle tycoon sim. Your stake buys an HQ and a first office (together
-worth 30% of the stake); from there net worth grows (and sometimes drops) until an exit
-or a crash ends the round.
+It plays as an idle tycoon sim built on the original design document: you found a
+company in one industry, grow it through the industry web, and are paid whatever it is
+worth when the exit comes.
 
-- **Choose your industry.** Once the city is drawn you pick what your company does
-  (Tech, Energy, Biotech, Retail or Finance). That sets your product, your home district
-  and your place in the supply chain.
-- **The industry web.** Energy → Tech → Retail → Finance → Biotech → Energy. Offices in
-  your core industry earn +50%; any office whose supplier industry you also own earns
-  +30% (income, growth share and move pay-offs). You can pivot to another core later.
-- **Net worth = cash + assets.** Assets are your HQ, offices (by industry), real estate
-  (buildings outside the industry districts) and subsidiaries (rivals you bought).
-- **Tap anything on the map**: a free building to buy it (price depends on its size), a
-  rival's building to launch a hostile bid, your own building or a firm's tower to manage it.
-- **The bottom menu** controls everything:
-  - *Portfolio* – every asset by category, each with Use / Upgrade / Sell buttons. "Use"
-    differs by kind: product launch (Tech), supply contract (Energy), clinical trial
-    (Biotech), flash sale (Retail), hedge (Finance), lease (real estate), dividend (subsidiary).
-  - *Districts* – market heat and how each relates to your business; flies the camera
-    there; open an office or run a marketing blitz.
-  - *Rivals* – trade deal (pays more with a supply-chain partner), partnership, merger
-    (needs a partnership, 80%), poach talent (70%), hostile bid for a building (50%),
-    hostile takeover (35%).
-  - *HQ* – Overview (where your money is, what is in effect), Strategy (the industry web,
-    pivot), Team (engineers, sales, lawyers), Finance (seed / growth rounds) and Inbox
-    (event log and pending threats).
-- **Threats** are announced a few seconds ahead and can be defended for a fee, by a hedge, or by a partnership.
-- **Exit buzz** sometimes builds before the end, sometimes there are false alarms, and sometimes the end is a surprise.
-- **Ending:** an acquisition or IPO at a premium or haircut to your net worth, or a crash that seizes everything.
+- **Founding.** Once the city is drawn you choose an industry (12 to start from;
+  Technology must be unlocked in play), a sub-industry for your first venture, and how the
+  stake is allocated (property, people or cash). Cities favour different industries
+  (Hospitality booms in Paris and Dubai, Finance in London, and so on).
+- **The industry web** (`EDGES` in `src/main.js`). Industries are linked by easy, medium
+  and hard branches. You unlock a neighbour by building up venture levels in an industry
+  you already have, then paying a fee. A *phantom branch* (earned by a monopoly or by
+  completing all milestones) unlocks any industry.
+- **Synergy and monopoly.** Each venture earns +15% for every neighbouring industry you
+  also operate in (up to 3), +25% in your home industry, and +50% if you hold more than
+  half of that industry in the city.
+- **Districts host industries.** Each of the five districts hosts two to four industries;
+  you can only start a venture where one of your unlocked industries lives. Real Estate
+  lets you buy any building.
+- **Tap anything on the map**: a free building to start a venture there, a rival's
+  building for a hostile bid, your own building or a firm's tower to manage it.
+- **The bottom menu**:
+  - *Portfolio* – every asset by industry with its signature move (flash sale, viral
+    stunt, supply contract, hedge…), Upgrade and Sell.
+  - *Districts* – which industries each hosts, market heat, your share; start ventures.
+  - *Rivals* – licensing deal, partnership, merger, competing product, lawsuit, poach,
+    hostile bid, hostile takeover, plus covert espionage and rumours.
+  - *HQ* – Overview (milestones, where your money is), Web, Team, Money, Covert, Inbox.
+- **News** (interest rates, strikes, breakthroughs…) heats up and cools down industries.
+- **Covert moves** pay well but can get you caught: a fine and a lock-out.
+- **Threats** are announced a few seconds ahead and can be defended, hedged, or headed off
+  by a partnership or lawsuit.
+- **Ending.** Net worth arrives at its final value and holds there while a buyer values
+  the company; you are paid exactly that. There is no crash to zero.
 
 ### How this ties to the fixed result
 
-1. **Outcome draw** (`src/fair.js`) – before the round the payout multiple is drawn from
-   the paytable (`TIERS`, ~96.3% RTP) using `SHA-256(seed:clientSeed:round)`. The seed's
-   hash is shown before the round and the seed is revealed afterwards.
-2. **Plan** (`plan()` in `src/main.js`) – picks the round length, a pre-exit net worth
-   near the drawn result, a growth curve, and a list of timed market shocks that add up to it.
+1. **Outcome draw** (`src/fair.js`) – before the round, `SHA-256(seed:clientSeed:round)`
+   picks a payout band from `TIERS` and a point inside it, so results are uneven amounts
+   (never zero; lowest band 0.04×–0.40×; ~95% RTP). The seed's hash is shown before the
+   round and the seed is revealed afterwards.
+2. **Plan** (`plan()` in `src/main.js`) – picks the round length, a growth curve and a
+   list of timed market shocks that add up to exactly the drawn result.
 3. **Simulation** (`tick()`) – net worth follows `plan + offset`. Player moves shift value
    between cash and assets and push `offset` up or down (a pay-off now, repaid through
    slower market growth as it decays). Success rolls on risky moves are real, but only
    affect the path.
-4. **Ending** – the deal premium/haircut is whatever makes the payout equal the drawn
-   multiple exactly; on bust rounds the crash takes everything.
+4. **Settle** – in the last seconds the books lock, `offset` drains away and net worth
+   rests on the drawn result; the exit deal is signed at that value.
 
 ## The map
 

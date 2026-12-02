@@ -4,19 +4,21 @@
 // play the seed + outcome draw MUST move to a server; the commit/reveal flow
 // below (hash shown before the round, seed revealed after) stays the same.
 
+// Each band is a range of payout multiples; the result is drawn uniformly inside
+// its band, so payouts are uneven amounts and never zero.
 export const TIERS = [
-  { m: 0, p: 0.525, name: 'Bankruptcy' },
-  { m: 0.5, p: 0.14, name: 'Fire sale' },
-  { m: 1.2, p: 0.14, name: 'Acqui-hire' },
-  { m: 2, p: 0.1, name: 'Strategic acquisition' },
-  { m: 3, p: 0.05, name: 'Private-equity buyout' },
-  { m: 5, p: 0.03, name: 'IPO' },
-  { m: 10, p: 0.0125, name: 'Blockbuster IPO' },
-  { m: 25, p: 0.002, name: 'Unicorn exit' },
-  { m: 100, p: 0.0005, name: 'Decacorn exit' },
+  { lo: 0.04, hi: 0.4, p: 0.58, name: 'Wind-down sale' },
+  { lo: 0.4, hi: 0.95, p: 0.1403, name: 'Fire sale' },
+  { lo: 1.05, hi: 1.6, p: 0.135, name: 'Acqui-hire' },
+  { lo: 1.6, hi: 2.6, p: 0.083, name: 'Strategic acquisition' },
+  { lo: 2.6, hi: 4, p: 0.036, name: 'Private-equity buyout' },
+  { lo: 4, hi: 7, p: 0.017, name: 'IPO' },
+  { lo: 7, hi: 15, p: 0.0062, name: 'Blockbuster IPO' },
+  { lo: 15, hi: 40, p: 0.002, name: 'Unicorn exit' },
+  { lo: 40, hi: 120, p: 0.0005, name: 'Decacorn exit' },
 ];
 
-export const RTP = TIERS.reduce((s, t) => s + t.m * t.p, 0);
+export const RTP = TIERS.reduce((s, t) => s + ((t.lo + t.hi) / 2) * t.p, 0);
 
 export function mulberry32(a) {
   return function () {
@@ -62,6 +64,9 @@ export async function drawOutcome(serverSeed, clientSeed, nonce) {
       break;
     }
   }
+  // Where inside the band the result lands (independent hex digits).
+  const v = parseInt(h.slice(21, 32), 16) / 16 ** 11;
+  const m = Math.round((tier.lo + (tier.hi - tier.lo) * v) * 10000) / 10000;
   // Separate stream for the cosmetic script (path noise, which events fire).
-  return { tier, hash: h, rnd: mulberry32(parseInt(h.slice(13, 21), 16)) };
+  return { tier, m, hash: h, rnd: mulberry32(parseInt(h.slice(13, 21), 16)) };
 }
