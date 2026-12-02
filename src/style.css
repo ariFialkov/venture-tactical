@@ -439,3 +439,26 @@ td:nth-child(n + 2), th:nth-child(n + 2) { text-align: right; }
 #hud.falling .hud-value { color: var(--red); }
 #hud.falling #mult { background: #ffecef; color: var(--red); }
 #hud.falling #mult::after { content: ' 📉'; }
+
+/* ---------- simplified controls ---------- */
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 7px; }
+.act.tile { grid-template-columns: 1fr; padding: 9px 11px; }
+.act.tile .a-c { grid-row: auto; justify-self: start; margin: 2px 0; }
+.act.tile .a-l { font-size: 14px; }
+.row2 { flex-wrap: nowrap; padding: 7px 10px; margin-top: 5px; }
+.row2 > .mini { flex: none; min-width: 84px; }
+.goals { margin-top: 8px; }
+.goals div { padding: 5px 10px; font-size: 12.5px; }
+#sheet { overflow-x: hidden; }
+#sheet { max-height: min(64vh, calc(100vh - 210px)); padding: 12px; }
+.grid2.g3 { grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+.act.chipt { padding: 7px 8px; grid-template-columns: 1fr auto; align-items: center; row-gap: 2px; }
+.act.chipt .a-l { font-size: 12px; grid-column: 1 / -1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.act.chipt .a-c { font-size: 12px; margin: 0; padding: 0 7px; }
+.act.chipt .a-h { font-size: 11px; justify-self: end; }
+.row2 .r-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; font-size: 13.5px; }
+.row2 { padding: 5px 9px; margin-top: 4px; }
+.row2 > .mini { padding: 5px 6px; }
+.sh-title { font-size: 17px; }
+.web { max-height: 215px; }
+.sh-note { margin-top: 7px; font-size: 12px; }

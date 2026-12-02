@@ -20,31 +20,26 @@ take.
 
 - **Founding.** Once the city is drawn you choose an industry (12 to start from;
   Technology must be unlocked in play), a sub-industry for your first venture, and how the
-  stake is allocated (property, people or cash). Cities favour different industries
-  (Hospitality booms in Paris and Dubai, Finance in London, and so on).
-- **The industry web** (`EDGES` in `src/main.js`). Industries are linked by easy, medium
-  and hard branches. You unlock a neighbour by building up venture levels in an industry
-  you already have, then paying a fee. A *phantom branch* (earned by a monopoly or by
-  completing all milestones) unlocks any industry.
+  stake is allocated (property, people or cash). Cities favour different industries.
+- **Four buttons run everything**, and no panel scrolls:
+  - *Portfolio* – one line per asset with a one-tap Upgrade (or Dividend for a subsidiary).
+    Tap a line for that asset's signature move, Upgrade and Sell.
+  - *Expand* – one tile per unlocked industry; one tap starts a venture there.
+  - *Rivals* – one line per firm with a Partner button (which becomes Merge). Tap a firm
+    for its three moves: Partner/Merge, Raid, Hostile takeover.
+  - *HQ* – net worth, cash, income, milestones, and four tiles: Grow team, Raise funding,
+    Insider tip (the one covert move), Industry web.
+- **Tap the map** for the same things in place: a free building to start a venture there,
+  a rival's building for a hostile bid, your own building or a tower to manage it.
+- **The industry web** (`EDGES` in `src/main.js`) unlocks by itself: reach the venture
+  levels a branch needs (easy 2, medium 3, hard 5; ventures and upgrades each count one)
+  and the neighbouring industry opens. Monopolies and completing all milestones grant a
+  bonus industry.
 - **Synergy and monopoly.** Each venture earns +15% for every neighbouring industry you
-  also operate in (up to 3), +25% in your home industry, and +50% if you hold more than
-  half of that industry in the city.
-- **Districts host industries.** Each of the five districts hosts two to four industries;
-  you can only start a venture where one of your unlocked industries lives. Real Estate
-  lets you buy any building.
-- **Tap anything on the map**: a free building to start a venture there, a rival's
-  building for a hostile bid, your own building or a firm's tower to manage it.
-- **The bottom menu**:
-  - *Portfolio* – every asset by industry with its signature move (flash sale, viral
-    stunt, supply contract, hedge…), Upgrade and Sell.
-  - *Districts* – which industries each hosts, market heat, your share; start ventures.
-  - *Rivals* – licensing deal, partnership, merger, competing product, lawsuit, poach,
-    hostile bid, hostile takeover, plus covert espionage and rumours.
-  - *HQ* – Overview (milestones, where your money is), Web, Team, Money, Covert, Inbox.
-- **News** (interest rates, strikes, breakthroughs…) heats up and cools down industries.
-- **Covert moves** pay well but can get you caught: a fine and a lock-out.
-- **Threats** are announced a few seconds ahead and can be defended, hedged, or headed off
-  by a partnership or lawsuit.
+  also run (up to 3), +25% in your home industry, and +50% if you hold over half of that
+  industry in the city. Expand shows each industry's current bonus.
+- **News** heats up and cools down industries; **threats** are announced a few seconds
+  ahead and can be defended with one button.
 - **Exit offers.** The company starts at 30% of the stake and grows until a buyer makes
   an offer. Take it and that is your payout. Hold out and the next offer may be bigger,
   but one offer is the hidden peak: hold past it and your value falls. On the way down
