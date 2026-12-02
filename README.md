@@ -14,16 +14,33 @@ npm run build    # production build in dist/ (static, host anywhere over HTTPS)
 
 ## How a round works
 
-It plays as an idle tycoon sim. Your stake buys an HQ worth 30% of the stake; from
-there net worth grows (and sometimes drops) until an exit or a crash ends the round.
+It plays as an idle tycoon sim. Your stake buys an HQ and a first office (together
+worth 30% of the stake); from there net worth grows (and sometimes drops) until an exit
+or a crash ends the round.
 
-- **Net worth = cash + assets.** Assets pay cash income; hot districts appreciate faster.
-- **Moves are attached to things on the map** (tap a label, or use the dock):
-  - *District*: open an office, run a marketing blitz.
-  - *Your office*: upgrade (adds floors), sell.
-  - *Your HQ*: hire a star team (+income), raise a funding round (cash now, diluted holdings).
-  - *Rival firm*: poach talent (70%), hostile bid for one of their buildings (50%), form a partnership (they stop attacking for a while).
-- **Threats** are announced a few seconds ahead (a rival bid, a client leaving, an audit) and can be defended for a fee.
+- **Choose your industry.** Once the city is drawn you pick what your company does
+  (Tech, Energy, Biotech, Retail or Finance). That sets your product, your home district
+  and your place in the supply chain.
+- **The industry web.** Energy → Tech → Retail → Finance → Biotech → Energy. Offices in
+  your core industry earn +50%; any office whose supplier industry you also own earns
+  +30% (income, growth share and move pay-offs). You can pivot to another core later.
+- **Net worth = cash + assets.** Assets are your HQ, offices (by industry), real estate
+  (buildings outside the industry districts) and subsidiaries (rivals you bought).
+- **Tap anything on the map**: a free building to buy it (price depends on its size), a
+  rival's building to launch a hostile bid, your own building or a firm's tower to manage it.
+- **The bottom menu** controls everything:
+  - *Portfolio* – every asset by category, each with Use / Upgrade / Sell buttons. "Use"
+    differs by kind: product launch (Tech), supply contract (Energy), clinical trial
+    (Biotech), flash sale (Retail), hedge (Finance), lease (real estate), dividend (subsidiary).
+  - *Districts* – market heat and how each relates to your business; flies the camera
+    there; open an office or run a marketing blitz.
+  - *Rivals* – trade deal (pays more with a supply-chain partner), partnership, merger
+    (needs a partnership, 80%), poach talent (70%), hostile bid for a building (50%),
+    hostile takeover (35%).
+  - *HQ* – Overview (where your money is, what is in effect), Strategy (the industry web,
+    pivot), Team (engineers, sales, lawyers), Finance (seed / growth rounds) and Inbox
+    (event log and pending threats).
+- **Threats** are announced a few seconds ahead and can be defended for a fee, by a hedge, or by a partnership.
 - **Exit buzz** sometimes builds before the end, sometimes there are false alarms, and sometimes the end is a surprise.
 - **Ending:** an acquisition or IPO at a premium or haircut to your net worth, or a crash that seizes everything.
 

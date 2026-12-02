@@ -97,7 +97,7 @@ function wallMaterial(style) {
   return m;
 }
 
-export function createScene(canvas, firstCity) {
+export function createScene(canvas, firstCity, onPick = () => {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
@@ -152,6 +152,7 @@ export function createScene(canvas, firstCity) {
   let sectorPools = []; // sector index -> buildings
   let districtBySector = [];
   let anims = []; // building pop animations
+  let pickMap = {};
   let cars = [];
   let carMesh = null;
   let boats = [];
@@ -424,6 +425,9 @@ export function createScene(canvas, firstCity) {
       }
       cityGroup.add(im);
     }
+    // instance -> building lookup, for tapping buildings
+    pickMap = {};
+    for (const b of buildings) for (const p of [...b.body, ...b.extra]) (pickMap[p.key] ||= [])[p.idx] = b;
 
     // ---- bridges ----
     const spans = [...(C.spans || [])];
@@ -753,6 +757,7 @@ export function createScene(canvas, firstCity) {
   canvas.addEventListener('pointerdown', (e) => {
     canvas.setPointerCapture(e.pointerId);
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, rot: e.button === 2 || e.shiftKey });
+    tap = ptrs.size === 1 && e.button !== 2 ? { x: e.clientX, y: e.clientY, t: performance.now(), moved: 0 } : null;
     gesture = ptrs.size === 2 ? twoFinger() : null;
     focus.on = false;
     idle = 0;
@@ -765,6 +770,7 @@ export function createScene(canvas, firstCity) {
     p.x = e.clientX;
     p.y = e.clientY;
     idle = 0;
+    if (tap) tap.moved += Math.abs(dx) + Math.abs(dy);
     if (ptrs.size === 1) {
       if (p.rot) {
         az += dx * 0.006;
@@ -781,9 +787,28 @@ export function createScene(canvas, firstCity) {
       gesture = g;
     }
   });
+  // a short press without dragging selects whatever is under the finger
+  let tap = null;
+  const ray = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  function pickAt(x, y) {
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const targets = [...firms.filter((f) => !f.collapsed).map((f) => f.body), ...['stone', 'brick', 'glass', 'frustum', 'pyramid'].map((k) => meshes[k]).filter(Boolean)];
+    const hit = ray.intersectObjects(targets, false)[0];
+    if (!hit) return onPick(null);
+    const fi = firms.findIndex((f) => f.body === hit.object);
+    if (fi >= 0) return onPick({ firm: fi });
+    const key = Object.keys(meshes).find((k) => meshes[k] === hit.object);
+    const b = (pickMap[key] || [])[hit.instanceId];
+    onPick(b ? { b } : null);
+  }
   const up = (e) => {
     ptrs.delete(e.pointerId);
     gesture = null;
+    if (tap && e.type === 'pointerup' && tap.moved < 9 && performance.now() - tap.t < 450) pickAt(e.clientX, e.clientY);
+    tap = null;
   };
   canvas.addEventListener('pointerup', up);
   canvas.addEventListener('pointercancel', up);
@@ -818,8 +843,21 @@ export function createScene(canvas, firstCity) {
     resize();
   }
 
+  const marker = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.7, 4).rotateX(Math.PI), new THREE.MeshStandardMaterial({ color: 0xffd54a, emissive: 0xffb300, emissiveIntensity: 0.7 }));
+  marker.visible = false;
+  scene.add(marker);
+  let marked = null; // building or vector
+  let markT = 0;
+
   function update(dt) {
     adapt(dt);
+    markT += dt;
+    if (marked) {
+      if (marked.isVector3) marker.position.copy(marked);
+      else marker.position.set(marked.x, marked.h * (marked.grow || 1) + 0.9, marked.z);
+      marker.position.y += 0.25 + Math.abs(Math.sin(markT * 4)) * 0.35;
+      marker.rotation.y = markT * 2;
+    }
     idle += dt;
     if (idle > 7) az += dt * 0.018; // gentle drift when nobody is steering
     if (focus.on) {
@@ -949,6 +987,12 @@ export function createScene(canvas, firstCity) {
     removeHolding,
     sectorSpot,
     /** Hand a free building in the sector to a firm; returns the building handle. */
+    mark(m) {
+      marked = m;
+      marker.visible = !!m;
+    },
+    freeIn: (sector) => (sectorPools[sector] || []).filter((b) => b.owner < 0),
+    info: (b) => ({ owner: b.owner, sector: b.dist && b.dist.sector != null ? b.dist.sector : -1, h: b.h, place: b.dist ? b.dist.name : 'Suburbs' }),
     claim(firm, sector) {
       const pool = sectorPools[sector] || [];
       let free = pool.filter((b) => b.owner < 0);

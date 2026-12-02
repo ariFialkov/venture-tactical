@@ -44,10 +44,10 @@
     <section id="actions" class="hidden"></section>
 
     <nav id="dock" class="hidden">
-      <button data-list="assets">🏢<span>Portfolio</span></button>
-      <button data-list="sectors">🏙️<span>Districts</span></button>
-      <button data-list="rivals">⚔️<span>Rivals</span></button>
-      <button id="dockHq">★<span>HQ</span></button>
+      <button data-go="portfolio">🏢<span>Portfolio</span></button>
+      <button data-go="districts">🏙️<span>Districts</span></button>
+      <button data-go="rivals">⚔️<span>Rivals</span></button>
+      <button data-go="hq">★<span>HQ</span></button>
     </nav>
 
     <section id="sheet" class="card hidden"></section>
@@ -55,13 +55,22 @@
     <section id="lobby" class="card">
       <h1>Found your startup</h1>
       <div class="city-tag" id="cityTag"></div>
-      <p class="sub">Your stake buys an HQ. Open offices, upgrade them, outplay rivals and grow your net worth until an exit arrives — or it all comes crashing down.</p>
+      <p class="sub">Your stake buys an HQ. Pick your industry, buy buildings, build a supply chain, deal with or take over rivals, and grow your net worth until an exit arrives — or it all comes crashing down.</p>
       <p class="hint">Drag to move · pinch or scroll to zoom · two fingers or right-drag to rotate</p>
       <div class="stakes" id="stakes"></div>
       <button class="cta" id="startBtn">Launch — <span id="startStake"></span></button>
       <button class="link hidden" id="refill">Out of capital — raise a fresh $1,000 (play credits)</button>
       <div class="fine">Round commit <code id="commit">…</code></div>
     </section>
+
+    <div id="found" class="modal hidden">
+      <div class="card modal-card found-card">
+        <h2>Choose your industry</h2>
+        <p class="sub" id="foundSub"></p>
+        <div id="foundList"></div>
+        <p class="fine">Your own industry earns +50%. Each industry is also boosted +30% when you own its supplier.</p>
+      </div>
+    </div>
 
     <div id="result" class="modal hidden">
       <div class="card modal-card">
@@ -78,7 +87,7 @@
       <div class="card modal-card info-card">
         <button class="icon-btn close" id="infoClose" aria-label="Close">✕</button>
         <h2>How Venture Tactical works</h2>
-        <p>Your stake buys a headquarters. From there you earn cash, open and upgrade offices in the city's districts, and make moves against rival firms while your net worth grows. Each round ends with either an <b>exit</b> (an acquisition or IPO that pays a multiple of your stake) or a <b>crash</b> that loses it.</p>
+        <p>Your stake buys a headquarters and a first office in the industry you choose. From there you earn cash, buy buildings across the city, link industries into a supply chain, and trade with, partner with or take over rival firms while your net worth grows. Each round ends with either an <b>exit</b> (an acquisition or IPO that pays a multiple of your stake) or a <b>crash</b> that loses it.</p>
         <p class="notice"><b>This is a game of chance.</b> The final result of every round is drawn at random before the round begins. Your moves change how your company grows and what happens along the way, but not what the round pays: the market, the timing of the exit and the deal terms are steered to the drawn result. Rival firms are simulated by the game, not other players.</p>
         <table id="paytable"></table>
         <p class="fine" id="rtp"></p>
