@@ -23,9 +23,21 @@ const save = () => localStorage.setItem('vt.state', JSON.stringify(store));
 
 // ---------- world ----------
 // Every round is played in a randomly drawn city (never the same one twice in a row).
+// Every city has its own cast of rival firms: invented names, poking fun at the local giants.
+const RIVAL_NAMES = {
+  newyork: ['Tinyhard', 'Purplebush', 'Silverman Bags', 'Lemon Brothers', 'KP Organ'],
+  sanfrancisco: ['Gargle', 'Pear Computer', 'Facepalm', 'Salesfarce', 'Unter'],
+  london: ['Floyds of London', 'Petrolhead plc', 'Clamshell Oil', 'Earl Grey Capital', 'Crumpet & Sons'],
+  paris: ['Louis Baguette', 'Société Générique', 'Croissant Agricole', 'Totale Fatigue', "L'Ordinaire"],
+  tokyo: ['Softbunk', 'Mitsubento', 'Sumo Tomo', 'Toyoyo Motors', 'Nippon Noodle'],
+  hongkong: ['Cafe Pacific', 'Swine Group', 'Dim Sum Capital', 'Lucky Dragon', 'Kowloon Tycoon'],
+  dubai: ['Emir-Rates Bank', 'Burj Al Loan', 'Mirage Estates', 'Sand Dollar Fund', 'Camel Case Tech'],
+  sydney: ['Kangaroo Air', 'Commonstealth', 'Big Hole Mining', 'Macquarium', 'Vegemight'],
+};
 function drawCity() {
   const ids = Object.keys(CITIES).filter((id) => id !== store.city);
   store.city = ids[(Math.random() * ids.length) | 0];
+  (RIVAL_NAMES[store.city] || []).forEach((n, i) => (FIRMS[i + 1].name = n));
 }
 drawCity();
 let hover = null; // what the mouse is over on the map
@@ -950,6 +962,7 @@ if (import.meta.env.DEV)
     spread,
     setCity(id) {
       store.city = id;
+      (RIVAL_NAMES[id] || []).forEach((n, i) => (FIRMS[i + 1].name = n));
       world.setCity(id);
       setupTurf();
       relabel();
