@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { createScene, FIRMS, SECTORS } from './scene.js';
 import { CITIES } from './cities.js';
 import { ic, rich, hydrate } from './icons.js';
-import { RTP, CAP, TIERS, report, drawRound, randomSeed, sha256Hex } from './fair.js';
+import { RTP, CAP, TIERS, ARCH, companyTier, mulberry32, report, drawRound, randomSeed, sha256Hex } from './fair.js';
 
 const $ = (id) => document.getElementById(id);
 const fmt = (x) => '$' + x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -48,8 +48,8 @@ const after = (s, fn) => timers.push({ t: clock + s, fn });
 // =====================================================================
 // Districts set the risk. Businesses spread on their own.
 // =====================================================================
-// Risk tier by kind of district: tech, industry, health, retail, finance, then the suburbs.
-const DIST_TIER = [2, 0, 0, 1, 1, 0];
+// Kind of company by district: tech, industry, health, retail, finance, then the suburbs.
+const DIST_TIER = ARCH.map((a) => a.band);
 const KINDS = [
   [['Labs', 'tech', 'Software'], ['Robotics', 'tech', 'Robotics'], ['Cloud', 'tech', 'Data centre'], ['Studios', 'ent', 'Game studio']],
   [['Motors', 'factory', 'Car maker'], ['Foundry', 'factory', 'Metalworks'], ['Energy', 'energy', 'Power company'], ['Freight', 'transport', 'Logistics']],
@@ -64,7 +64,14 @@ const zoneOf = (b) => {
   return z < 0 ? 5 : z;
 };
 const tierOf = (b) => DIST_TIER[zoneOf(b)];
-/** The business inside a building. Its name and trade are decoration; its district sets the risk. */
+/** A company's own odds: its district's kind of company, varied by a number fixed by where it stands. */
+function profOf(b) {
+  if (b.prof) return b.prof;
+  let h = 2166136261;
+  for (const c of `${store.city}:${Math.round(b.x * 10)}:${Math.round(b.z * 10)}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return (b.prof = companyTier(ARCH[zoneOf(b)], mulberry32(h)));
+}
+/** The business inside a building. Its name and trade are decoration; profOf() gives its odds. */
 function bizOf(b) {
   if (b.biz) return b.biz;
   const [noun, icon, kind] = pick(KINDS[zoneOf(b)]);
@@ -75,8 +82,8 @@ const minBuy = () => R.stake * 0.02;
 const pctRange = (r) => `${Math.round(Math.abs(r[0] - 1) * 100)}–${Math.round(Math.abs(r[1] - 1) * 100)}%`;
 const tierTag = (t) => `<span class="tier t-${TIERS[t].key}">${ic(TIER_IC[t])} ${TIERS[t].name}</span>`;
 const pc = (f) => Math.round(Math.abs(f - 1) * 100);
-function oddsChips(t) {
-  const T = TIERS[t];
+const oddsMini = (T) => `<span class="om gold">${ic('gem')}${Math.round(T.pBoom * 100)}%</span><span class="om pos">${ic('up')}${Math.round(T.pUp * 100)}%</span><span class="om neg">${ic('down')}${Math.round(T.pDown * 100)}%</span>`;
+function oddsChips(T) {
   return `<div class="odds"><span class="gold">${ic('gem')}<b>${Math.round(T.pBoom * 100)}%</b>+${pc(T.boom[0])}–${pc(T.boom[1])}%</span><span class="pos">${ic('up')}<b>${Math.round(T.pUp * 100)}%</b>+${pc(T.up[0])}–${pc(T.up[1])}%</span><span class="neg">${ic('down')}<b>${Math.round(T.pDown * 100)}%</b>−${pc(T.down[1])}–${pc(T.down[0])}%</span></div>`;
 }
 
@@ -222,7 +229,8 @@ function renderLobby() {
     };
     $('stakes').appendChild(b);
   }
-  $('cityTag').innerHTML = `${ic('pin')} This round: <b>${CITIES[store.city].name}</b>`;
+  $('cityTitle').textContent = CITIES[store.city].name;
+  $('cityTitle').classList.toggle('long', CITIES[store.city].name.length > 9);
   $('cityName').textContent = CITIES[store.city].name;
   const broke = store.balance < STAKES[0];
   $('startBtn').disabled = broke;
@@ -269,8 +277,8 @@ const paceOf = (b) => (zoneOf(b) < 5 ? R.pace[zoneOf(b)] : 1);
 const speedOf = (x) => paceOf(x.b) * (1 + 0.5 * Math.min(2, x.links.size));
 const gap = (x) => (3.2 + Math.random() * 0.6) / speedOf(x);
 
-function newBiz(b, d, tier, amount) {
-  const x = { b, d, tier, cost: amount, value: amount, q: 0, k: R.k++, next: 0, hist: [], last: 1, banked: 0, claimed: [], order: orderFrom(b), links: new Set() };
+function newBiz(b, d, tier, amount, T) {
+  const x = { b, d, tier, T, cost: amount, value: amount, q: 0, k: R.k++, next: 0, hist: [], last: 1, banked: 0, claimed: [], order: orderFrom(b), links: new Set() };
   x.next = R.t + 2.2;
   x.chip = chip(`office t-${TIERS[tier].key}`, () => openSheet({ type: 'biz', x }));
   R.biz.push(x);
@@ -283,7 +291,7 @@ function plant(b, amount) {
   amount = Math.min(amount, R.cash);
   if (amount < minBuy()) return;
   R.cash -= amount;
-  const x = newBiz(b, bizOf(b), tierOf(b), amount);
+  const x = newBiz(b, bizOf(b), tierOf(b), amount, profOf(b));
   claim(x, b, 0);
   world.arc(world.firmPos(0), top(b), FIRMS[0].color);
   floater(top(b), '−' + fmt(amount), 'neg');
@@ -340,7 +348,7 @@ function sell(x, quiet) {
 }
 
 function doReport(x) {
-  const T = TIERS[x.tier];
+  const T = x.T;
   const before = x.value;
   const base = Math.min(x.cost, before);
   const room = CAP * R.stake - (netWorth() - before);
@@ -453,7 +461,7 @@ function takeover(i) {
   const seed = main.claimed[0] || main.order.find((b) => b.owner < 0);
   R.cash -= p;
   eliminate(i, -1);
-  const x = newBiz(seed, { name: FIRMS[i].name, icon: 'rivals', kind: 'Rival firm you took over', place: world.info(seed).place }, 1, p);
+  const x = newBiz(seed, { name: FIRMS[i].name, icon: 'rivals', kind: 'Rival firm you took over', place: world.info(seed).place }, 1, p, companyTier(ARCH[3]));
   x.order = main.order;
   for (const c of theirs) {
     for (const b of c.claimed) claim(x, b, 0);
@@ -569,6 +577,12 @@ function backToLobby() {
   R = null;
   sheet = null;
   state = 'lobby';
+  newCity();
+}
+
+/** Draw another city and deal it afresh (between rounds only). */
+function newCity() {
+  if (R) return;
   drawCity();
   save();
   world.setCity(store.city);
@@ -651,9 +665,9 @@ const VIEWS = {
     return (
       head(x.d.icon, x.d.name, `${x.d.kind} · ${x.d.place}`) +
       stats([['Worth now', fmt(x.value), gain(x)], ['You put in', fmt(x.cost)], x.banked ? ['Banked', fmt(x.banked), 'gold'] : ['Territory', `${x.claimed.length} building${x.claimed.length > 1 ? 's' : ''}`]]) +
-      `<div class="hist">${tierTag(x.tier)}${x.links.size ? `<span class="link-b">${ic('partner')} Joined · ×${(1 + 0.5 * Math.min(2, x.links.size)).toFixed(1)} speed</span>` : ''}${x.hist.slice(-5).map((f) => `<span class="${f >= TIERS[x.tier].boom[0] - 1e-6 ? 'gold' : f >= 1 ? 'pos' : 'neg'}">${f >= 1 ? '+' : '−'}${Math.abs(Math.round((f - 1) * 100))}%</span>`).join('')}</div>` +
+      `<div class="hist">${tierTag(x.tier)}${x.links.size ? `<span class="link-b">${ic('partner')} Joined · ×${(1 + 0.5 * Math.min(2, x.links.size)).toFixed(1)} speed</span>` : ''}${x.hist.slice(-5).map((f) => `<span class="${f >= x.T.boom[0] - 1e-6 ? 'gold' : f >= 1 ? 'pos' : 'neg'}">${f >= 1 ? '+' : '−'}${Math.abs(Math.round((f - 1) * 100))}%</span>`).join('')}</div>` +
       `<button class="act dark" data-act="sellthis"><span class="a-l">Sell for ${fmt(x.value)}</span><span class="a-c ${gain(x)}">${x.value >= x.cost ? '+' : '−'}${fmt(Math.abs(x.value - x.cost))}</span></button>` +
-      oddsChips(x.tier)
+      oddsChips(x.T)
     );
   },
   site() {
@@ -664,7 +678,7 @@ const VIEWS = {
     return (
       head(d.icon, d.name, `${d.kind} · ${d.place}`) +
       stats([['Risk here', tierTag(t)], ['Pace', paceOf(b) > 1 ? 'Booming' : paceOf(b) < 1 ? 'Quiet' : 'Normal'], ['Your cash', fmt(R.cash)]]) +
-      oddsChips(t) +
+      oddsChips(profOf(b)) +
       `<div class="sh-sec">Buy in with</div><div class="grid2 g3">${FRACS.map(([f, l]) => `<button class="act tile" data-act="plant" data-i="${f}" ${tooLittle ? 'disabled' : ''}><span class="a-l">${l}</span><span class="a-c">${fmt(R.cash * f)}</span></button>`).join('')}</div>` +
       (tooLittle ? `<div class="sh-empty">No spare cash</div>` : '')
     );
@@ -782,7 +796,7 @@ function renderHint() {
   let h = '';
   const b = hover && hover.b;
   if (R && !R.over && !R.ending && !$('actions').firstChild) {
-    if (b && b.owner < 0) h = `Tap to buy in ${tierTag(tierOf(b))}`;
+    if (b && b.owner < 0) h = `Tap to buy in ${tierTag(tierOf(b))} ${oddsMini(profOf(b))}`;
     else if (b && b.owner === 0 && b.cl && !b.cl.hub) h = `${b.cl.d.name} · ${fmt(b.cl.value)}`;
     else if (b && b.owner > 0 && R.alive[b.owner]) h = `${FIRMS[b.owner].name} · ${fmt(rivals[b.owner] * R.stake)}`;
     else if (!R.k && !R.biz.length && !sheet) h = `${ic('pin')} Tap any building to buy in`;
@@ -869,9 +883,15 @@ $('infoBtn').onclick = () => $('info').classList.remove('hidden');
 $('infoClose').onclick = () => $('info').classList.add('hidden');
 $('info').onclick = (e) => e.target.id === 'info' && $('info').classList.add('hidden');
 $('paytable').innerHTML =
-  '<tr><th>Risk</th><th>Breakout</th><th>Up</th><th>Down</th></tr>' +
-  TIERS.map((T, t) => `<tr><td>${tierTag(t)}<br><small>${['Industry, health, suburbs', 'Retail, finance', 'Tech'][t]}</small></td><td><b>${Math.round(T.pBoom * 100)}%</b><br>+${pc(T.boom[0])}–${pc(T.boom[1])}%</td><td><b>${Math.round(T.pUp * 100)}%</b><br>+${pc(T.up[0])}–${pc(T.up[1])}%</td><td><b>${Math.round(T.pDown * 100)}%</b><br>−${pc(T.down[1])}–${pc(T.down[0])}%</td></tr>`).join('');
-$('rtp').textContent = `Long-run return to player: ${(RTP * 100).toFixed(0)}%, the same for every tier and every way of playing. The ${Math.round((1 - RTP) * 100)}% fee is taken once, at the start; every result after that is an even bet. Net worth is capped at ${CAP}× the stake.`;
+  '<tr><th>Typical company</th><th>Breakout</th><th>Up</th><th>Down</th></tr>' +
+  [0, 4, 3, 2, 1, 5].map((z) => { const T = companyTier(ARCH[z]); return `<tr><td><b>${['Tech', 'Industry', 'Health', 'Retail', 'Finance', 'Suburbs'][z]}</b><br>${tierTag(ARCH[z].band)}</td><td><b>${Math.round(T.pBoom * 100)}%</b><br>+${pc(T.boom[0])}–${pc(T.boom[1])}%</td><td><b>${Math.round(T.pUp * 100)}%</b><br>+${pc(T.up[0])}–${pc(T.up[1])}%</td><td><b>${Math.round(T.pDown * 100)}%</b><br>−${pc(T.down[1])}–${pc(T.down[0])}%</td></tr>`; }).join('');
+$('rtp').textContent = `Long-run return to player: ${(RTP * 100).toFixed(0)}%, the same for every company and every way of playing. The ${Math.round((1 - RTP) * 100)}% fee is taken once, at the start; every result after that is an even bet. Net worth is capped at ${CAP}× the stake.`;
+$('shuffle').onclick = () => {
+  $('shuffle').classList.remove('spin');
+  void $('shuffle').offsetWidth;
+  $('shuffle').classList.add('spin');
+  newCity();
+};
 $('hqBtn').onclick = () => world.focusHQ();
 $('mapBtn').onclick = () => world.overview();
 document.querySelectorAll('#dock [data-go]').forEach((b) => (b.onclick = () => (b.dataset.go === 'cashout' ? askCashOut() : sheet && sheet.type === b.dataset.go ? closeSheet() : openSheet({ type: b.dataset.go }))));
@@ -883,6 +903,23 @@ world.setValue(0, RTP);
 renderLobby();
 newCommit();
 requestAnimationFrame(frame);
+
+(function intro() {
+  const el = $('intro');
+  const img = el.querySelector('img');
+  const go = () => {
+    const a = img.getBoundingClientRect();
+    const b = document.querySelector('img.brand').getBoundingClientRect();
+    const k = b.height / a.height;
+    img.style.transform = `translate(${b.left + b.width / 2 - (a.left + a.width / 2)}px, ${b.top + b.height / 2 - (a.top + a.height / 2)}px) scale(${k})`;
+    el.classList.add('out');
+    document.body.classList.remove('booting');
+    setTimeout(() => el.remove(), 950);
+  };
+  const start = () => setTimeout(go, 1500);
+  if (img.complete) start();
+  else img.onload = img.onerror = start;
+})();
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
@@ -902,6 +939,7 @@ if (import.meta.env.DEV)
     world,
     bizOf,
     tierOf,
+    profOf,
     plant,
     plantIn,
     sell,

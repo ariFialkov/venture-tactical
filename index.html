@@ -13,7 +13,8 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <link rel="stylesheet" href="./src/style.css" />
   </head>
-  <body>
+  <body class="booting">
+    <div id="intro"><img src="./logo.webp" alt="Venture Tactical" /></div>
     <canvas id="c"></canvas>
     <div id="labels"></div>
 
@@ -62,8 +63,8 @@
     <section id="sheet" class="card hidden"></section>
 
     <section id="lobby" class="card">
-      <img class="lobby-logo" src="./logo.webp" alt="Venture Tactical" />
-      <div class="city-tag" id="cityTag"></div>
+      <h1 class="city-title" id="cityTitle"></h1>
+      <button class="shuffle" id="shuffle" aria-label="Another city"><i data-ic="dice"></i><span>Shuffle city</span></button>
       <div class="stakes" id="stakes"></div>
       <button class="cta play" id="startBtn">Play <span id="startStake"></span></button>
       <button class="link hidden" id="refill">Out of capital — raise a fresh $1,000 (play credits)</button>
@@ -85,9 +86,9 @@
       <div class="card modal-card info-card">
         <button class="icon-btn close" id="infoClose" aria-label="Close"><i data-ic="x"></i></button>
         <h2>How Venture Tactical works</h2>
-        <p>Your stake, less a 4% fee, is your cash. Tap any free building (or use <b>Start</b>) to <b>start a business</b> there with a quarter, half or all of your cash. From then on it runs itself: every few seconds it gets a <b>result</b>: usually a modest move up or down, and now and then a <b>breakout</b> worth several times what you put in, which is paid straight into your cash. Results are a percentage of what you put in (or of the business's current value if that is lower), so a business can shrink to nothing but breakouts stay big. It spreads over neighbouring buildings as it grows and gives them up as it shrinks; your cash shows as territory around your headquarters. <b>Sell</b> a business at any time to bank what it is worth.</p>
+        <p>Your stake, less a 4% fee, is your cash. Tap any free building (or use <b>Buy in</b>) to <b>start a business</b> there with a quarter, half or all of your cash. From then on it runs itself: every few seconds it gets a <b>result</b>: usually a modest move up or down, and now and then a <b>breakout</b> worth several times what you put in, which is paid straight into your cash. Results are a percentage of what you put in (or of the business's current value if that is lower), so a business can shrink to nothing but breakouts stay big. It spreads over neighbouring buildings as it grows and gives them up as it shrinks; your cash shows as territory around your headquarters. <b>Sell</b> a business at any time to bank what it is worth.</p>
         <p>The coloured buildings are the scoreboard: every firm holds territory in proportion to what it is worth. <b>Every few seconds the biggest rival swallows the smallest firm left.</b> If that is you, you are bought out and paid exactly what your cash and businesses are worth, and the round ends. You can take a smaller rival over when you have the cash, cash out whenever you like, or outlast everyone.</p>
-        <p class="notice"><b>This is a game of chance.</b> The only thing that changes your odds is the <b>risk</b> of the district you start a business in. Every risk level is an even bet on average: riskier districts swing wider, they do not pay more in the long run. Two of your businesses that grow into each other join up and get results 50% faster; a booming district gets them faster and a quiet one slower. Speed changes how quickly things happen, not the odds. Names and trades are decoration. Every result is fixed by a seed chosen before the round starts. Rival firms are simulated by the game, not other players.</p>
+        <p class="notice"><b>This is a game of chance.</b> The only thing that changes your odds is <b>which company you buy into</b>. Every company has its own odds, shown before you buy; companies in the same district are alike, never identical. Every one of them is an even bet on average: riskier companies swing wider, they do not pay more in the long run. Two of your businesses that grow into each other join up and get results 50% faster; a booming district gets them faster and a quiet one slower. Speed changes how quickly things happen, not the odds. Names and trades are decoration. Every result is fixed by a seed chosen before the round starts. Rival firms are simulated by the game, not other players.</p>
         <table id="paytable"></table>
         <p class="fine" id="rtp"></p>
         <p class="fine">Before each round you are shown a commit (a hash of the round's secret seed). After the round the seed and every roll are revealed so they can be checked against the commit. Balances are play credits with no cash value.</p>

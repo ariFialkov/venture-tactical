@@ -15,7 +15,7 @@ npm run build    # production build in dist/ (static, host anywhere over HTTPS)
 ## How a round works
 
 1. Pick a stake. A 4% fee comes off once and the rest is your cash (a $25 stake starts you with $24.00).
-2. **Start a business**: tap any free building, or use the Start panel, and put in a quarter, half or all of your cash. The district decides the risk.
+2. **Start a business**: tap any free building, or use the Buy in panel, and put in a quarter, half or all of your cash. Every company shows its own odds.
 3. From then on the business runs itself. Every few seconds it gets a **result**: usually a modest move up or down, and now and then a **breakout** worth several times what you put in. A breakout's gain is paid straight into your cash, where later results cannot take it back. The business spreads over the nearest free buildings as it grows and gives them up as it shrinks; your cash shows as territory around your headquarters.
 4. **Sell** a business at any time to bank what it is worth right now.
 5. Two of your businesses that grow into each other **join up** and get results 50% faster (up to 2× with two neighbours). A booming district gets results 50% faster; a quiet one 30% slower. Speed changes the pace, not the odds.
@@ -28,17 +28,22 @@ The whole interface is three buttons: Start, Businesses and Cash out.
 
 ### Risk
 
-The risk level of the district is the only thing about a business that affects the outcome. Names and trades are decoration.
+Every company has its own odds, shown before you buy in, and they are the only thing about it that affects the outcome. The district sets the kind of company; each company then varies around that (how often it breaks out and how far, how often it gains and by how much), fixed by where it stands on the map. The losses are solved last so that every single company is an even bet. Names and trades are decoration.
 
-| Risk | Districts | Breakout | Up | Down |
+A typical company of each kind:
+
+| District | Label | Breakout | Up | Down |
 | --- | --- | --- | --- | --- |
-| Steady | Industry, health, suburbs | 2%, +50% to +200% | 58%, +2% to +9% | 40%, −4% to −22% |
-| Growth | Retail, finance | 6%, +100% to +700% | 48%, +8% to +26% | 46%, −41% to −65% |
-| Moonshot | Tech | 3%, +300% to +4,900% | 28%, +15% to +60% | 69%, −47% to −90% |
+| Suburbs | Steady | 5%, +60% to +300% | 55%, +6% to +18% | 40%, −18% to −50% |
+| Industry | Steady | 4%, +80% to +400% | 54%, +8% to +22% | 42%, −21% to −53% |
+| Health | Steady | 3%, +200% to +1,300% | 52%, +6% to +20% | 45%, −31% to −63% |
+| Retail | Growth | 6%, +100% to +700% | 48%, +10% to +28% | 46%, −39% to −71% |
+| Finance | Growth | 7%, +100% to +1,000% | 42%, +12% to +38% | 51%, −54% to −86% |
+| Tech | Moonshot | 3%, +300% to +4,900% | 28%, +15% to +60% | 69%, −52% to −84% |
 
 Every percentage is of what you put into the business, or of its current value if that is lower. So a healthy business moves in steps of its original size, a struggling one shrinks in proportion and never goes below zero, and breakouts stay big. Breakouts are skewed: most land near the low end of the range and a few are far larger.
 
-This shape is deliberate. Results keep coming for as long as a business is held, and if gains compounded they would mostly be given back; paying breakouts into cash makes big wins stick. In a model of whole rounds (results, rivals and the takeover race), putting everything into one Growth business ends above the stake about 25% of the time, at 2× or more 15%, 3× or more 10% and 5× or more 5%, and loses most of the stake otherwise. Half the cash in one Moonshot business reaches 10× about 1.4% of the time. Steady stays close to the stake.
+This shape is deliberate. Results keep coming for as long as a business is held, and if gains compounded they would mostly be given back; paying breakouts into cash makes big wins stick. In a model of whole rounds (results, rivals and the takeover race), putting everything into one retail company ends above the stake about 25% of the time, at 2× or more 15%, 3× or more 10% and 5× or more 4%, and loses most of the stake otherwise. Half the cash in one tech company reaches 10× about 1.3% of the time. Even the calmest companies swing: with half the cash in one suburban company only about one round in nine ends between 0.9× and 1.1×.
 
 ### How the return is fixed at 96%
 

@@ -50,6 +50,39 @@ export const TIERS = [
   tier('moonshot', 'Moonshot', 0.03, [4, 50], 4, 0.28, [1.15, 1.6], 0.1),
 ];
 
+
+// Every company has its own odds. Its district sets the kind of company it is (the
+// archetypes below, in the order tech, industry, health, retail, finance, suburbs) and
+// each company then varies around that: how often it breaks out and how far, how often
+// it gains and by how much. The losses are solved last, as always, so that the mean of
+// f is exactly 1 for every single company. Choosing where to buy changes the shape of
+// the ride, never the average.
+export const ARCH = [
+  { band: 2, pBoom: 0.03, boom: [4, 50], skew: 4, pUp: 0.28, up: [1.15, 1.6] },
+  { band: 0, pBoom: 0.04, boom: [1.8, 5], skew: 2, pUp: 0.54, up: [1.08, 1.22] },
+  { band: 0, pBoom: 0.03, boom: [3, 14], skew: 3, pUp: 0.52, up: [1.06, 1.2] },
+  { band: 1, pBoom: 0.06, boom: [2, 8], skew: 2.5, pUp: 0.48, up: [1.1, 1.28] },
+  { band: 1, pBoom: 0.07, boom: [2, 11], skew: 2.5, pUp: 0.42, up: [1.12, 1.38] },
+  { band: 0, pBoom: 0.05, boom: [1.6, 4], skew: 2, pUp: 0.55, up: [1.06, 1.18] },
+];
+const r2 = (x) => Math.round(x * 100) / 100;
+/** The odds of one company: archetype `a` varied by the random source `rnd`. */
+export function companyTier(a, rnd = () => 0.5) {
+  const j = (lo, hi) => lo + (hi - lo) * rnd();
+  const band = TIERS[a.band];
+  const pBoom = Math.max(0.01, r2(a.pBoom * j(0.55, 1.45)));
+  const b0 = Math.round((1 + (a.boom[0] - 1) * j(0.8, 1.2)) * 10) / 10;
+  const boom = [b0, Math.max(b0 + 0.5, Math.round((1 + (a.boom[1] - 1) * j(0.55, 1.45)) * 2) / 2)];
+  const u0 = r2(1 + (a.up[0] - 1) * j(0.7, 1.3));
+  const up = [u0, r2(u0 + (a.up[1] - a.up[0]) * j(0.65, 1.35))];
+  let pUp = r2(a.pUp + j(-0.07, 0.07));
+  let t = tier(band.key, band.name, pBoom, boom, a.skew, pUp, up, 0);
+  const floor = a.band === 2 ? 0.14 : 0.3; // how deep the average loss may go
+  while (t.meanDown < floor && pUp > 0.05) t = tier(band.key, band.name, pBoom, boom, a.skew, (pUp = r2(pUp - 0.01)), up, 0);
+  const w = Math.min(t.meanDown - 0.03, 0.97 - t.meanDown, j(0.1, 0.22));
+  return tier(band.key, band.name, pBoom, boom, a.skew, pUp, up, t.meanDown - w);
+}
+
 const lerp = (r, x) => r[0] + (r[1] - r[0]) * x;
 /** The multiple f a roll u in [0,1) gives in a tier. */
 export function factor(u, t) {
