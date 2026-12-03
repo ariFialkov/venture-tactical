@@ -44,7 +44,6 @@
           </div>
         </div>
         <div class="threat-strip" id="threat"><div class="ts-row"><span id="threatText"></span><span class="ladder" id="ladder"></span></div><div class="bar"><i id="huntBar"></i></div></div>
-        <div class="hud-foot"><span class="co-tag"><i data-ic="news"></i></span><span id="wire"><span id="wireText"></span></span></div>
       </section>
       <div id="feed"></div>
     </div>
@@ -54,17 +53,17 @@
     <section id="actions" class="hidden"></section>
 
     <nav id="dock" class="hidden">
-      <button data-go="market"><i data-ic="expand"></i><span>Market</span></button>
-      <button data-go="portfolio"><i data-ic="portfolio"></i><span>Portfolio</span></button>
+      <button data-go="market"><i data-ic="expand"></i><span>Start</span></button>
+      <button data-go="portfolio"><i data-ic="portfolio"></i><span>Businesses</span></button>
       <button data-go="cashout"><i data-ic="cash"></i><span>Cash out</span></button>
     </nav>
 
     <section id="sheet" class="card hidden"></section>
 
     <section id="lobby" class="card">
-      <h1>Build a portfolio</h1>
+      <h1>Take the city</h1>
       <div class="city-tag" id="cityTag"></div>
-      <p class="sub">Buy businesses and grow faster than five rival firms. Every few seconds the biggest swallows the smallest. Get bought out and you are paid what you are worth — or be the last firm standing.</p>
+      <p class="sub">Start businesses and watch them spread across the city on their own. Each district has its own risk. Every few seconds the biggest firm swallows the smallest — stay ahead, or be bought out for what you are worth.</p>
       <p class="hint">Drag to move · pinch or scroll to zoom · two fingers or right-drag to rotate</p>
       <div class="stakes" id="stakes"></div>
       <button class="cta" id="startBtn">Launch — <span id="startStake"></span></button>
@@ -87,9 +86,9 @@
       <div class="card modal-card info-card">
         <button class="icon-btn close" id="infoClose" aria-label="Close"><i data-ic="x"></i></button>
         <h2>How Venture Tactical works</h2>
-        <p>Your stake, less a 4% fee, is your capital. Tap any building to see the business inside and <b>buy</b> it. Every business <b>reports results three times</b> — each report moves its value up or down — and then it matures and stops changing. <b>Sell</b> a business at any time for what it is worth right now.</p>
-        <p>Five rival firms are growing alongside you. <b>Every few seconds the biggest rival swallows the smallest firm left.</b> If that is you, you are bought out and paid exactly what your cash and businesses are worth, and the round ends. You can take a smaller rival over yourself when you have the cash, cash out whenever you like, or outlast everyone and finish as the last firm standing.</p>
-        <p class="notice"><b>This is a game of chance.</b> The only thing that changes your odds is the <b>risk tier</b> of the businesses you buy. Every tier is an even bet on average: riskier tiers swing wider, they do not pay more in the long run. A business's name, industry, staff, age and location are decoration. Every result is fixed by a seed chosen before the round starts. Rival firms are simulated by the game, not other players.</p>
+        <p>Your stake, less a 4% fee, is your cash. Tap any free building (or use <b>Start</b>) to <b>start a business</b> there with a quarter, half or all of your cash. From then on it runs itself: every few seconds it gets a <b>result</b> that moves its value up or down, and it spreads over neighbouring buildings as it grows and gives them up as it shrinks. <b>Sell</b> a business at any time to bank what it is worth.</p>
+        <p>The coloured buildings are the scoreboard: every firm holds territory in proportion to what it is worth. <b>Every few seconds the biggest rival swallows the smallest firm left.</b> If that is you, you are bought out and paid exactly what your cash and businesses are worth, and the round ends. You can take a smaller rival over when you have the cash, cash out whenever you like, or outlast everyone.</p>
+        <p class="notice"><b>This is a game of chance.</b> The only thing that changes your odds is the <b>risk</b> of the district you start a business in. Every risk level is an even bet on average: riskier districts swing wider, they do not pay more in the long run. Two of your businesses that grow into each other join up and get results 50% faster; a booming district gets them faster and a quiet one slower. Speed changes how quickly things happen, not the odds. Names and trades are decoration. Every result is fixed by a seed chosen before the round starts. Rival firms are simulated by the game, not other players.</p>
         <table id="paytable"></table>
         <p class="fine" id="rtp"></p>
         <p class="fine">Before each round you are shown a commit (a hash of the round's secret seed). After the round the seed and every roll are revealed so they can be checked against the commit. Balances are play credits with no cash value.</p>

@@ -1,8 +1,8 @@
 # Venture Tactical
 
-A 3D "simulated multiplayer" betting game. You stake capital, buy and sell businesses
-across a real city alongside rival firms, choose how much risk to take, and cash out
-for whatever your portfolio is worth.
+A 3D "simulated multiplayer" territory betting game. You stake capital, start businesses
+that spread across a real city on their own, and try to stay ahead of five rival firms
+that are swallowing each other. You are paid whatever you are worth when the round ends.
 
 Installable PWA, works on phone and desktop. Built with Vite + three.js.
 
@@ -14,37 +14,37 @@ npm run build    # production build in dist/ (static, host anywhere over HTTPS)
 
 ## How a round works
 
-1. Pick a stake. A 4% fee comes off once and the rest is your capital (a $25 stake starts you with $24.00).
-2. Every building in the city is a business (a few are vacant lots). Tap one to see its **risk tier**, price and odds, and buy it if you have the cash. The Market panel and the coloured price tags on the map are a few ready-made picks.
-3. Each business **reports results three times**, a few seconds apart. Every report moves its value up or down. After the third it has matured and stops changing.
-4. Sell any business at any time for what it is worth right now. That frees the cash for another deal.
-5. A vacant lot lets you expand a business you already own: the price is added to its value and it gets two more reports.
-6. Five rival firms grow alongside you. **Every few seconds the biggest rival swallows the smallest firm left** and grows by its size. The HUD always shows the countdown and who is smallest.
+1. Pick a stake. A 4% fee comes off once and the rest is your cash (a $25 stake starts you with $24.00).
+2. **Start a business**: tap any free building, or use the Start panel, and put in a quarter, half or all of your cash. The district decides the risk.
+3. From then on the business runs itself. Every few seconds it gets a **result** that moves its value up or down. It spreads over the nearest free buildings as it grows and gives them up as it shrinks, so its territory on the map is its value.
+4. **Sell** a business at any time to bank what it is worth right now.
+5. Two of your businesses that grow into each other **join up** and get results 50% faster (up to 2× with two neighbours). A booming district gets results 50% faster; a quiet one 30% slower. Speed changes the pace, not the odds.
+6. Five rival firms hold territory the same way, in proportion to their size. **Every few seconds the biggest rival swallows the smallest firm left** and takes its territory. The HUD always shows the countdown and who is smallest.
 7. If the smallest firm is you, you get a seven-second warning. Outgrow the next smallest rival in that time and the predator turns on them instead; otherwise you are **bought out** and paid exactly what your cash and businesses are worth.
-8. Tap a rival to **take it over** when you have the cash. It joins your portfolio as a Growth business and is out of the race.
+8. Tap a rival to **take it over** when you have the cash. Its territory becomes a Growth business of yours and it is out of the race.
 9. The round ends when you are bought out, when you cash out, when you run out of capital, or when you are the **last firm standing**. Rounds last under a minute on average.
 
-The whole interface is three buttons: Market, Portfolio and Cash out.
+The whole interface is three buttons: Start, Businesses and Cash out.
 
-### Risk tiers
+### Risk
 
-The risk tier is the only thing about a business that affects the outcome. Names, industries, staff, floors and districts are decoration.
+The risk level of the district is the only thing about a business that affects the outcome. Names and trades are decoration.
 
-| Tier | Report goes up | Report goes down | Bust | Best case over 3 reports |
+| Risk | Districts | Result goes up | Result goes down | Bust |
 | --- | --- | --- | --- | --- |
-| Steady | 80%, +5% to +13% | 20%, −24% to −48% | never | ×1.4 |
-| Growth | 58%, +25% to +65% | 42%, −44% to −80% | never | ×4.5 |
-| Moonshot | 30%, +100% to +260% | 40%, −45% to −75% | 30% | ×46.7 |
+| Steady | Industry, health, suburbs | 80%, +5% to +13% | 20%, −24% to −48% | never |
+| Growth | Retail, finance | 58%, +25% to +65% | 42%, −44% to −80% | never |
+| Moonshot | Tech | 30%, +100% to +260% | 40%, −45% to −75% | 30% |
 
 ### How the return is fixed at 96%
 
-Every tier's report multiplier has a mean of exactly 1, so every purchase, every hold and every sale is an even bet. Taking over a rival is the same bet at Growth odds. Being bought out pays current value, and when it happens depends only on sizes at that moment, never on rolls still to come, so it does not change the average either. The only edge is the 4% fee at the start, which means the long-run return is 96% whichever tiers the player picks, however they size their deals and whenever they sell. Riskier tiers widen the spread of results; they do not change the average. Simulating three million rounds for each of seven very different play styles (all Steady, all-in Moonshot, cutting losers early, banking winners early, random mixes) gave 95.9% to 96.2% for every one. A further 1,000 rounds played inside the real game with the takeover race running (four play styles) averaged 0.92 to 1.02 of the stake, each within sampling error of 96%.
+Every tier's report multiplier has a mean of exactly 1, so starting a business, holding it and selling it are all even bets. How often results arrive (joined-up businesses, booming districts) changes how many of those even bets happen per minute, not their average. Taking over a rival is the same bet at Growth odds. Being bought out pays current value, and when it happens depends only on sizes at that moment, never on rolls still to come, so it does not change the average either. The only edge is the 4% fee at the start, which means the long-run return is 96% whichever tiers the player picks, however they size their deals and whenever they sell. Riskier tiers widen the spread of results; they do not change the average. Simulating three million rounds for each of seven very different play styles (all Steady, all-in Moonshot, cutting losers early, banking winners early, random mixes) gave 95.9% to 96.2% for every one. A further 1,000 rounds played inside the real game with the takeover race running (four play styles) averaged 0.92 to 1.02 of the stake, each within sampling error of 96%.
 
 Net worth is capped at 500× the stake. Near the cap the good outcomes of a report are replaced by a single jump to the cap, with its chance set so the bet stays even.
 
 ### How results are fixed before the round
 
-Before the round the game shows a commit, the SHA-256 hash of a secret seed. The roll for report `q` of deal `k` is a pure function of `SHA-256(seed:clientSeed:round)`, `k` and `q` (see `src/fair.js`), so it does not depend on timing or on which building was bought. After the round the seed and every deal's multipliers are shown under "Round verification".
+Before the round the game shows a commit, the SHA-256 hash of a secret seed. The roll for result `q` of business `k` is a pure function of `SHA-256(seed:clientSeed:round)`, `k` and `q` (see `src/fair.js`), so it does not depend on timing or on which building was bought. After the round the seed and every business's multipliers are shown under "Round verification".
 
 ## The map
 

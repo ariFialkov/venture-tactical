@@ -8,8 +8,8 @@
 //
 //   - A fee of 1 - RTP is taken from the stake once, when the round starts. The rest is
 //     the player's capital.
-//   - Every business the player buys reports results a fixed number of times. Each report
-//     multiplies the business's value by a factor drawn from its risk tier. Every tier's
+//   - Every business the player starts gets a result every few seconds until it is sold.
+//     Each result multiplies the business's value by a factor drawn from its risk tier. Every tier's
 //     factor has a mean of exactly 1, so buying, holding and selling are all fair bets.
 //   - The player's final payout is whatever their cash and businesses are worth when the
 //     round ends: when they cash out, when a rival firm buys them out, or when they are
@@ -21,14 +21,13 @@
 // The rolls are fixed before the round: roll(k, q) depends only on the committed seed,
 // the deal number k and the report number q, not on timing or on anything else.
 export const RTP = 0.96;
-export const REPORTS = 3; // results each business reports before it matures
 export const CAP = 500; // net worth is capped at this multiple of the stake
 
 function tier(key, name, pUp, up, pDown, downLo) {
   const meanUp = (up[0] + up[1]) / 2;
   const meanDown = (1 - pUp * meanUp) / pDown; // makes the mean factor exactly 1
   const down = [downLo, 2 * meanDown - downLo];
-  return { key, name, pUp, up, pDown, down, pBust: Math.max(0, +(1 - pUp - pDown).toFixed(6)), best: Math.pow(up[1], REPORTS) };
+  return { key, name, pUp, up, pDown, down, pBust: Math.max(0, +(1 - pUp - pDown).toFixed(6)), };
 }
 export const TIERS = [
   tier('steady', 'Steady', 0.8, [1.05, 1.13], 0.2, 0.52),

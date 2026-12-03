@@ -419,3 +419,22 @@ div.lbl { pointer-events: none; cursor: default; }
 .mini.red { background: var(--red); }
 .mini.red:disabled { background: #e4e8f2; }
 #hud:has(.threat-strip.hot) { border-color: #ffb3bc; }
+
+/* ---------- territory game ---------- */
+.cold { color: #3b8fd9; }
+.lbl.sector em { font-style: normal; margin-left: 3px; }
+.lbl.sector .tier { margin-left: 2px; }
+.lbl.sector em .ic { width: 12px; height: 12px; color: inherit; }
+.lbl.office { background: var(--t, var(--blue)); }
+.lbl.office.down { background: var(--t, var(--blue)); filter: saturate(0.55) brightness(0.9); }
+.seg { display: flex; gap: 4px; margin-top: 7px; background: var(--soft); border-radius: 12px; padding: 3px; }
+.seg button { flex: 1; padding: 6px 4px; border-radius: 9px; font-weight: 800; font-size: 12.5px; color: var(--ink-2); line-height: 1.25; }
+.seg button i { display: block; font-style: normal; font-weight: 700; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.seg button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(27, 35, 64, 0.18); }
+.seg button.on i { color: var(--blue-d); }
+.hist > span.link-b { background: #fff3cf; color: #8a5d00; display: inline-flex; align-items: center; gap: 3px; }
+.link-b .ic { width: 12px; height: 12px; }
+.r-s .ic { width: 12px; height: 12px; }
+.act.tile .a-l { justify-content: center; }
+.grid2.g3 .act.tile { text-align: center; }
+.grid2.g3 .act.tile .a-c { justify-self: center; }
