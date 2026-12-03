@@ -799,7 +799,7 @@ function renderHint() {
     if (b && b.owner < 0) h = `Tap to buy in ${tierTag(tierOf(b))} ${oddsMini(profOf(b))}`;
     else if (b && b.owner === 0 && b.cl && !b.cl.hub) h = `${b.cl.d.name} · ${fmt(b.cl.value)}`;
     else if (b && b.owner > 0 && R.alive[b.owner]) h = `${FIRMS[b.owner].name} · ${fmt(rivals[b.owner] * R.stake)}`;
-    else if (!R.k && !R.biz.length && !sheet) h = `${ic('pin')} Tap any building to buy in`;
+    else if (R.t < 2.2 && !R.k && !sheet) h = 'Tap any building to buy in';
   }
   const el = $('hint');
   if (h && el.dataset.h !== h) el.innerHTML = el.dataset.h = h;

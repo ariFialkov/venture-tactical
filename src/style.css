@@ -536,3 +536,21 @@ body.booting #topbar > *, body.booting #mapctl { opacity: 0; }
 #hint .om { display: inline-flex; align-items: center; gap: 2px; font-size: 12.5px; }
 #hint .om .ic { width: 12px; height: 12px; color: inherit; }
 #hint .om.gold { color: #ffd54a; } #hint .om.pos { color: #6fe3b8; } #hint .om.neg { color: #ff9aa6; }
+
+
+/* ---------- hint: plain lettering, centred, no plate ---------- */
+#hint {
+  position: fixed; z-index: 4; left: 50%; top: calc(74px + var(--sat, 0px)); align-self: auto; padding: 0; border-radius: 0; background: none; box-shadow: none;
+  transform: translate(-50%, -8px); font-size: 24px; color: #fff; -webkit-text-stroke: 5px #14401c; paint-order: stroke fill; text-shadow: 0 3px 0 #14401c, 0 6px 10px rgba(27, 35, 64, 0.35);
+  gap: 9px; transition: opacity 0.4s ease, transform 0.4s ease;
+}
+#hint.show { transform: translate(-50%, 0); }
+#hint .tier, #hint .om { -webkit-text-stroke: 0; text-shadow: none; }
+#hint .tier { font-size: 13px; box-shadow: 0 2px 0 #14401c; }
+#hint .om { font-size: 15px; -webkit-text-stroke: 4px #14401c; paint-order: stroke fill; }
+#hint .om .ic { width: 14px; height: 14px; }
+@media (max-width: 720px) {
+  #hint { top: auto; bottom: calc(96px + var(--sab)); font-size: 21px; }
+}
+#hint .tier { background: none; box-shadow: none; padding: 0; font-size: 17px; -webkit-text-stroke: 4px #14401c; paint-order: stroke fill; }
+#hint .tier.t-steady { color: #7df0c4; } #hint .tier.t-growth { color: #a9c1ff; } #hint .tier.t-moonshot { color: #ffb38a; }
