@@ -1,3 +1,4 @@
+import '@fontsource/lilita-one/latin-400.css';
 import * as THREE from 'three';
 import { createScene, FIRMS, SECTORS } from './scene.js';
 import { CITIES } from './cities.js';
@@ -27,7 +28,8 @@ function drawCity() {
   store.city = ids[(Math.random() * ids.length) | 0];
 }
 drawCity();
-const world = createScene($('c'), store.city, (hit) => onPick(hit));
+let hover = null; // what the mouse is over on the map
+const world = createScene($('c'), store.city, (hit) => onPick(hit), (hit) => (hover = hit));
 // rival sizes as multiples of the stake: an even spread around the player's starting size
 function dealRivals() {
   const sizes = [0.6, 0.75, 0.9, 1.1, 1.3].sort(() => Math.random() - 0.5);
@@ -73,9 +75,9 @@ const minBuy = () => R.stake * 0.02;
 const pctRange = (r) => `${Math.round(Math.abs(r[0] - 1) * 100)}–${Math.round(Math.abs(r[1] - 1) * 100)}%`;
 const tierTag = (t) => `<span class="tier t-${TIERS[t].key}">${ic(TIER_IC[t])} ${TIERS[t].name}</span>`;
 const pc = (f) => Math.round(Math.abs(f - 1) * 100);
-function oddsLine(t) {
+function oddsChips(t) {
   const T = TIERS[t];
-  return `Each result: <b class="gold">${Math.round(T.pBoom * 100)}%</b> breakout +${pc(T.boom[0])}–${pc(T.boom[1])}% · <b class="pos">${Math.round(T.pUp * 100)}%</b> up ${pc(T.up[0])}–${pc(T.up[1])}% · <b class="neg">${Math.round(T.pDown * 100)}%</b> down ${pc(T.down[1])}–${pc(T.down[0])}%`;
+  return `<div class="odds"><span class="gold">${ic('gem')}<b>${Math.round(T.pBoom * 100)}%</b>+${pc(T.boom[0])}–${pc(T.boom[1])}%</span><span class="pos">${ic('up')}<b>${Math.round(T.pUp * 100)}%</b>+${pc(T.up[0])}–${pc(T.up[1])}%</span><span class="neg">${ic('down')}<b>${Math.round(T.pDown * 100)}%</b>−${pc(T.down[1])}–${pc(T.down[0])}%</span></div>`;
 }
 
 // ---------- territory ----------
@@ -225,7 +227,7 @@ function renderLobby() {
   const broke = store.balance < STAKES[0];
   $('startBtn').disabled = broke;
   $('refill').classList.toggle('hidden', !broke);
-  $('startStake').textContent = `stake $${store.stake}`;
+  $('startStake').textContent = `$${store.stake}`;
 }
 
 let pending = null; // { seed, commit } for the next round
@@ -258,8 +260,8 @@ async function startRound() {
   $('breakLabel').textContent = `Stake ${fmt0(stake)}`;
   world.setValue(0, RTP);
   world.focusHQ();
-  toast(`You have ${fmt(R.cash)}. Start a business anywhere and it spreads on its own. Stay bigger than the smallest rival.`, 'you');
-  openSheet({ type: 'market' });
+
+
 }
 
 const top = (b) => world.buildingTop(b, new THREE.Vector3());
@@ -295,7 +297,7 @@ function plantIn(z) {
   if (!free.length) {
     // rivals hold the whole district: push one of them off a building
     const held = world.all().filter((b) => b.owner > 0 && b.cl && world.info(b).sector === z);
-    if (!held.length) return toast('No free building left in that district', '');
+    if (!held.length) return toast('District is full', '');
     const b = pick(held);
     b.cl.claimed.splice(b.cl.claimed.indexOf(b), 1);
     b.cl = null;
@@ -313,7 +315,7 @@ function plantIn(z) {
 
 function linked(a, b) {
   world.arc(top(a.b), top(b.b), 0xffd54a);
-  toast(`{i:partner} <b>${a.d.name}</b> and <b>${b.d.name}</b> have joined up: both now move 50% faster`, 'you');
+  toast(`{i:partner} <b>${a.d.name}</b> + <b>${b.d.name}</b> joined: 50% faster`, 'you');
 }
 
 function release(x) {
@@ -357,7 +359,7 @@ function doReport(x) {
     world.burst(pos, [0xffd54a, 0xffb81f, 0xffffff], 60, { speed: 8, up: 10, size: 0.2, life: 2 });
     world.arc(pos, world.firmPos(0), 0xffd54a);
     world.shake(0.5);
-    toast(`{i:gem} <b>${x.d.name}</b> breaks out: ${fmt(d)} banked as cash`, 'gold', d);
+    toast(`{i:gem} <b>${x.d.name}</b> breakout!`, 'gold', d);
     return;
   }
   x.value = after_;
@@ -365,7 +367,7 @@ function doReport(x) {
   world.burst(pos, d >= 0 ? 0x0fae7c : 0xef4b5f, 8);
   if (x.value < R.stake * 0.004) {
     // nothing left worth running: close it and return the last few cents
-    toast(`{i:down} <b>${x.d.name}</b> has wound down`, 'neg', x.value + x.banked - x.cost);
+    toast(`{i:down} <b>${x.d.name}</b> closed`, 'neg', x.value + x.banked - x.cost);
     sell(x, true);
   }
 }
@@ -411,12 +413,12 @@ function hunt() {
     nextHunt(BID_TIME);
     world.arc(world.firmPos(pred), world.firmPos(0), FIRMS[pred].color, null, 1.2);
     world.shake(0.3);
-    toast(`{i:warn} <b>${FIRMS[pred].name}</b> is coming for you: you are the smallest firm left`, 'neg');
+    toast(`{i:warn} <b>${FIRMS[pred].name}</b> is coming for you!`, 'neg');
     return;
   }
   if (A.length === 1) {
     eliminate(prey, -1);
-    toast(`{i:crown} <b>${FIRMS[prey].name}</b> folds. You are the last firm standing`, 'pos');
+    toast(`{i:crown} Last firm standing!`, 'pos');
     return endRound('won');
   }
   const pred = biggestRival(prey);
@@ -433,7 +435,7 @@ function resolveBid() {
   R.bid = null;
   const prey = smallestRival();
   if (prey && mySize() >= rivals[prey]) {
-    toast(`{i:shield} You outgrew <b>${FIRMS[prey].name}</b>. ${FIRMS[pred].name} turns on them instead`, 'pos');
+    toast(`{i:shield} Escaped! <b>${FIRMS[pred].name}</b> turns on ${FIRMS[prey].name}`, 'pos');
     return nextHunt(3);
   }
   R.buyer = pred;
@@ -489,10 +491,6 @@ function tick(dt) {
     R.pace = SECTORS.map((_, i) => (i === z[0] ? 1.5 : i === z[1] ? 0.7 : 1));
     relabel();
   }
-  if (!R.biz.length && !R.hinted && R.t > 9 && !R.k) {
-    R.hinted = true;
-    toast('Tap any building to start a business there', 'you');
-  }
 }
 
 // ---------- cashing out ----------
@@ -513,7 +511,7 @@ const multLine = (v) => `<div class="off-row ${v >= R.stake ? 'pos' : 'neg'}">${
 function closing(reason) {
   const v = cents(netWorth());
   if (v <= 0) return finish();
-  const who = reason === 'broke' ? 'Forced out · no capital left' : reason === 'won' ? 'Last firm standing · the city is yours' : `${FIRMS[R.buyer].name} buys you out`;
+  const who = reason === 'broke' ? 'Out of capital' : reason === 'won' ? 'Last firm standing!' : `${FIRMS[R.buyer].name} buys you out`;
   card(`<div class="card offer ${v >= R.stake ? '' : 'rescue'}"><div class="who">${who}</div><div class="amt">${fmt(v)}</div>${multLine(v)}<div class="off-btns"><button class="cta gold" id="collect">Collect ${fmt(v)}</button></div></div>`);
   $('collect').onclick = finish;
 }
@@ -521,8 +519,8 @@ function closing(reason) {
 function askCashOut() {
   if (!R || R.over || R.ending) return;
   const v = cents(netWorth());
-  const bits = [R.biz.length ? `Sells your ${R.biz.length > 1 ? `${R.biz.length} businesses` : 'business'} at today's value` : 'You hold no businesses'];
-  card(`<div class="card offer"><div class="who">Cash out and end the round?</div><div class="amt" id="liveAmt">${fmt(v)}</div><div id="liveMult">${multLine(v)}</div><div class="off-btns"><button class="cta gold" id="collect">Cash out</button><button class="cta hold" id="keep">Keep playing</button></div><div class="off-risk">${bits.join(' · ')}.</div></div>`);
+
+  card(`<div class="card offer"><div class="who">Cash out now?</div><div class="amt" id="liveAmt">${fmt(v)}</div><div id="liveMult">${multLine(v)}</div><div class="off-btns"><button class="cta gold" id="collect">Cash out</button><button class="cta hold" id="keep">Keep playing</button></div></div>`);
   $('collect').onclick = () => {
     R.ending = true;
     R.reason = 'cashout';
@@ -634,19 +632,19 @@ const VIEWS = {
     const pickAmt = `<div class="seg">${FRACS.map(([f, l]) => `<button class="${R.frac === f ? 'on' : ''}" data-act="frac" data-i="${f}">${l}<i>${fmt(R.cash * f)}</i></button>`).join('')}</div>`;
     const rows = SECTORS.map((_, z) => z)
       .sort((a, b) => DIST_TIER[a] - DIST_TIER[b])
-      .map((z) => `<div class="row2"><div class="r-m"><div class="r-t">${ZI[z]} ${world.sectorName(z)}</div><div class="r-s">${tierTag(DIST_TIER[z])}${R.pace[z] > 1 ? ` <span class="pos">${ic('fire')} Booming</span>` : R.pace[z] < 1 ? ` <span class="cold">${ic('ice')} Quiet</span>` : ''}</div></div><button class="mini" data-act="plantin" data-i="${z}" ${no ? 'disabled' : ''}>Start <i>${fmt(amt)}</i></button></div>`)
+      .map((z) => `<div class="row2"><div class="r-m"><div class="r-t">${ZI[z]} ${world.sectorName(z)}</div><div class="r-s">${tierTag(DIST_TIER[z])}${R.pace[z] > 1 ? ` <span class="pos">${ic('fire')} Booming</span>` : R.pace[z] < 1 ? ` <span class="cold">${ic('ice')} Quiet</span>` : ''}</div></div><button class="mini" data-act="plantin" data-i="${z}" ${no ? 'disabled' : ''}>Buy <i>${fmt(amt)}</i></button></div>`)
       .join('');
     const r = smallestRival();
     const rp = r ? cents(rivals[r] * R.stake) : 0;
     const rival = r ? `<div class="row2" data-act="rival" data-i="${r}"><div class="r-m"><div class="r-t">${dot(r)} ${FIRMS[r].name}</div><div class="r-s">${tierTag(1)} Smallest rival</div></div><button class="mini red" data-act="takeover" data-i="${r}" ${rp > R.cash ? 'disabled' : ''}>Take over <i>${fmt(rp)}</i></button></div>` : '';
-    return head('expand', 'Start a business', `${fmt(R.cash)} cash · pick how much, then where`) + pickAmt + rows + rival;
+    return head('expand', 'Buy in', `${fmt(R.cash)} cash`) + pickAmt + rows + rival;
   },
   portfolio() {
     const rows = R.biz
       .map((x, i) => `<div class="row2" data-act="mine" data-i="${i}"><div class="r-m"><div class="r-t">${ic(x.d.icon)} ${x.d.name}</div><div class="r-s">${tierTag(x.tier)} ${x.claimed.length} building${x.claimed.length > 1 ? 's' : ''}${x.links.size ? ` · ${ic('partner')} joined` : ''}</div></div><span class="r-v ${gain(x)}">${fmt(x.value)}</span><button class="mini" data-act="sell" data-i="${i}">Sell</button></div>`)
       .join('');
     const inv = R.biz.reduce((s, x) => s + x.value, 0);
-    return head('portfolio', 'Your businesses', `${fmt(inv)} in ${R.biz.length} business${R.biz.length === 1 ? '' : 'es'} · ${fmt(R.cash)} cash`) + (rows || `<div class="sh-note">Nothing yet. Tap any building on the map, or open <b>Start</b>.</div>`) + (R.biz.length ? `<div class="sh-note">A business keeps getting results until you sell it. Selling banks today's value as cash.</div>` : '');
+    return head('portfolio', 'Your businesses', `${fmt(inv)} invested · ${fmt(R.cash)} cash`) + (rows || `<div class="sh-empty">${ic('building')} Nothing yet</div>`);
   },
   biz() {
     const x = sheet.x;
@@ -654,8 +652,8 @@ const VIEWS = {
       head(x.d.icon, x.d.name, `${x.d.kind} · ${x.d.place}`) +
       stats([['Worth now', fmt(x.value), gain(x)], ['You put in', fmt(x.cost)], x.banked ? ['Banked', fmt(x.banked), 'gold'] : ['Territory', `${x.claimed.length} building${x.claimed.length > 1 ? 's' : ''}`]]) +
       `<div class="hist">${tierTag(x.tier)}${x.links.size ? `<span class="link-b">${ic('partner')} Joined · ×${(1 + 0.5 * Math.min(2, x.links.size)).toFixed(1)} speed</span>` : ''}${x.hist.slice(-5).map((f) => `<span class="${f >= TIERS[x.tier].boom[0] - 1e-6 ? 'gold' : f >= 1 ? 'pos' : 'neg'}">${f >= 1 ? '+' : '−'}${Math.abs(Math.round((f - 1) * 100))}%</span>`).join('')}</div>` +
-      `<button class="act dark" data-act="sellthis"><span class="a-l">Sell for ${fmt(x.value)}</span><span class="a-c ${gain(x)}">${x.value >= x.cost ? '+' : '−'}${fmt(Math.abs(x.value - x.cost))}</span><span class="a-h">Bank today's value before the next result</span></button>` +
-      `<div class="sh-note">${oddsLine(x.tier)}</div>`
+      `<button class="act dark" data-act="sellthis"><span class="a-l">Sell for ${fmt(x.value)}</span><span class="a-c ${gain(x)}">${x.value >= x.cost ? '+' : '−'}${fmt(Math.abs(x.value - x.cost))}</span></button>` +
+      oddsChips(x.tier)
     );
   },
   site() {
@@ -666,9 +664,9 @@ const VIEWS = {
     return (
       head(d.icon, d.name, `${d.kind} · ${d.place}`) +
       stats([['Risk here', tierTag(t)], ['Pace', paceOf(b) > 1 ? 'Booming' : paceOf(b) < 1 ? 'Quiet' : 'Normal'], ['Your cash', fmt(R.cash)]]) +
-      `<div class="sh-note">${oddsLine(t)}</div>` +
-      `<div class="sh-sec">Start a business here with</div><div class="grid2 g3">${FRACS.map(([f, l]) => `<button class="act tile" data-act="plant" data-i="${f}" ${tooLittle ? 'disabled' : ''}><span class="a-l">${l}</span><span class="a-c">${fmt(R.cash * f)}</span></button>`).join('')}</div>` +
-      (tooLittle ? `<div class="sh-note">You have no spare cash. Sell a business to free some.</div>` : '')
+      oddsChips(t) +
+      `<div class="sh-sec">Buy in with</div><div class="grid2 g3">${FRACS.map(([f, l]) => `<button class="act tile" data-act="plant" data-i="${f}" ${tooLittle ? 'disabled' : ''}><span class="a-l">${l}</span><span class="a-c">${fmt(R.cash * f)}</span></button>`).join('')}</div>` +
+      (tooLittle ? `<div class="sh-empty">No spare cash</div>` : '')
     );
   },
   rival() {
@@ -679,8 +677,8 @@ const VIEWS = {
     return (
       head('rivals', FIRMS[i].name, big ? 'Bigger than you' : 'Smaller than you') +
       stats([['Worth', fmt(p)], ['You', fmt(nw), big ? 'neg' : 'pos'], ['Your cash', fmt(R.cash)]]) +
-      `<button class="act red" data-act="takeover" data-i="${i}" ${p > R.cash ? 'disabled' : ''}><span class="a-l">Take over ${FIRMS[i].name}</span><span class="a-c">${p > R.cash ? `Need ${fmt(p - R.cash)} more cash` : fmt(p)}</span><span class="a-h">Its territory becomes a ${TIERS[1].name} business of yours</span></button>` +
-      `<div class="sh-note">Every few seconds the biggest rival swallows the smallest firm left and takes its territory. Take a rival over yourself and nobody else can feed on it.</div>`
+      `<button class="act red" data-act="takeover" data-i="${i}" ${p > R.cash ? 'disabled' : ''}><span class="a-l">Take over ${FIRMS[i].name}</span><span class="a-c">${p > R.cash ? `Need ${fmt(p - R.cash)} more cash` : fmt(p)}</span></button>`
+
     );
   },
 };
@@ -765,20 +763,35 @@ function renderThreat(nw) {
   const left = Math.max(0, Math.ceil(R.huntAt - R.t));
   let cls = '';
   let text = '';
-  if (R.ending || !prey) text = R.reason === 'won' ? 'You are the last firm standing' : 'The round is over';
+  if (R.ending || !prey) text = R.reason === 'won' ? 'Last firm standing!' : 'Round over';
   else if (R.bid) {
     cls = 'hot';
-    text = `${ic('warn')} <b>${FIRMS[R.bid.pred].name}</b> buys you out in ${left}s unless you outgrow ${FIRMS[prey].name} (${fmt(rivals[prey] * R.stake)})`;
+    text = `${ic('warn')} <b>${FIRMS[R.bid.pred].name}</b> buys you out in ${left}s! Outgrow ${FIRMS[prey].name} · ${fmt(rivals[prey] * R.stake)}`;
   } else if (nw / R.stake < rivals[prey]) {
     cls = 'warn';
-    text = `${ic('warn')} You are the smallest firm. Takeover in ${left}s: outgrow <b>${FIRMS[prey].name}</b> (${fmt(rivals[prey] * R.stake)})`;
-  } else text = `Next takeover in ${left}s · smallest: <b>${FIRMS[prey].name}</b> (${fmt(rivals[prey] * R.stake)})`;
+    text = `${ic('warn')} You're smallest! ${left}s to outgrow <b>${FIRMS[prey].name}</b> · ${fmt(rivals[prey] * R.stake)}`;
+  } else text = `Takeover in ${left}s · smallest: <b>${FIRMS[prey].name}</b> ${fmt(rivals[prey] * R.stake)}`;
   el.className = 'threat-strip ' + cls;
   if (el.dataset.t !== text) $('threatText').innerHTML = el.dataset.t = text;
   $('huntBar').style.width = (R.ending ? 0 : clamp((R.huntAt - R.t) / Math.max(0.1, R.huntAt - R.huntFrom), 0, 1) * 100).toFixed(1) + '%';
 }
 
 let hudT = 0;
+/** One short line of guidance at the edge of the screen, only when it is needed. */
+function renderHint() {
+  let h = '';
+  const b = hover && hover.b;
+  if (R && !R.over && !R.ending && !$('actions').firstChild) {
+    if (b && b.owner < 0) h = `Tap to buy in ${tierTag(tierOf(b))}`;
+    else if (b && b.owner === 0 && b.cl && !b.cl.hub) h = `${b.cl.d.name} · ${fmt(b.cl.value)}`;
+    else if (b && b.owner > 0 && R.alive[b.owner]) h = `${FIRMS[b.owner].name} · ${fmt(rivals[b.owner] * R.stake)}`;
+    else if (!R.k && !R.biz.length && !sheet) h = `${ic('pin')} Tap any building to buy in`;
+  }
+  const el = $('hint');
+  if (h && el.dataset.h !== h) el.innerHTML = el.dataset.h = h;
+  el.classList.toggle('show', !!h);
+}
+
 function renderHud(dt) {
   const nw = netWorth();
   shown += (nw - shown) * Math.min(1, dt * 6);
@@ -791,6 +804,7 @@ function renderHud(dt) {
   hudT = 0.3;
   $('income').textContent = R.biz.length ? `cash · ${R.biz.length} business${R.biz.length > 1 ? 'es' : ''} spreading` : 'cash to invest';
   renderThreat(nw);
+  renderHint();
   R.history.push(nw);
   if (R.history.length > 400) R.history.splice(0, 2);
   drawSpark();

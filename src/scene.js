@@ -97,7 +97,7 @@ function wallMaterial(style) {
   return m;
 }
 
-export function createScene(canvas, firstCity, onPick = () => {}) {
+export function createScene(canvas, firstCity, onPick = () => {}, onHover = () => {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
@@ -762,9 +762,18 @@ export function createScene(canvas, firstCity, onPick = () => {}) {
     focus.on = false;
     idle = 0;
   });
+  let hoverT = 0;
+  canvas.addEventListener('pointerleave', () => onHover(null));
   canvas.addEventListener('pointermove', (e) => {
     const p = ptrs.get(e.pointerId);
-    if (!p) return;
+    if (!p) {
+      // a mouse resting over the map: report what is under it (not too often)
+      if (e.pointerType === 'mouse' && performance.now() - hoverT > 90) {
+        hoverT = performance.now();
+        pickAt(e.clientX, e.clientY, onHover);
+      }
+      return;
+    }
     const dx = e.clientX - p.x;
     const dy = e.clientY - p.y;
     p.x = e.clientX;
@@ -791,18 +800,18 @@ export function createScene(canvas, firstCity, onPick = () => {}) {
   let tap = null;
   const ray = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
-  function pickAt(x, y) {
+  function pickAt(x, y, done = onPick) {
     const r = canvas.getBoundingClientRect();
     ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
     const targets = [...firms.filter((f) => !f.collapsed).map((f) => f.body), ...['stone', 'brick', 'glass', 'frustum', 'pyramid'].map((k) => meshes[k]).filter(Boolean)];
     const hit = ray.intersectObjects(targets, false)[0];
-    if (!hit) return onPick(null);
+    if (!hit) return done(null);
     const fi = firms.findIndex((f) => f.body === hit.object);
-    if (fi >= 0) return onPick({ firm: fi });
+    if (fi >= 0) return done({ firm: fi });
     const key = Object.keys(meshes).find((k) => meshes[k] === hit.object);
     const b = (pickMap[key] || [])[hit.instanceId];
-    onPick(b ? { b } : null);
+    done(b ? { b } : null);
   }
   const up = (e) => {
     ptrs.delete(e.pointerId);

@@ -1,7 +1,7 @@
 {
   "name": "Venture Tactical",
   "short_name": "Venture",
-  "description": "Found a startup, out-manoeuvre rival firms, and ride it to an exit.",
+  "description": "Start businesses, spread across the city and outgrow rival firms.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

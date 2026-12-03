@@ -449,3 +449,57 @@ div.lbl { pointer-events: none; cursor: default; }
 .sh-stats .b.gold { color: #c98a00; }
 .hist > span.gold:not(.tier) { background: #fff3cf; color: #8a5d00; }
 #paytable small { color: var(--muted); font-weight: 600; white-space: normal; }
+
+
+/* ---------- game dressing: display font, logo, hint ---------- */
+:root { --display: 'Lilita One', ui-rounded, 'SF Pro Rounded', 'Nunito', system-ui, sans-serif; }
+h1, h2, .sh-title, .hud-value, .cta, .offer .amt, .offer .who, .res-mult, #dock button span, .act .a-l, .mini, .stake, .pill, .city-chip, .city-tag, .chip, .toast b, #hint, .lbl.sector, .odds b {
+  font-family: var(--display); font-weight: 400; letter-spacing: 0.2px;
+}
+.mini i { font-family: var(--display); font-weight: 400; }
+.hud-value { font-size: 30px; letter-spacing: 0; }
+.offer .amt { letter-spacing: 0; }
+.offer .who { font-size: 16px; color: var(--ink); }
+.res-mult { letter-spacing: 0; }
+.sh-title { font-size: 19px; }
+#dock button span { font-size: 12.5px; }
+.act .a-l { font-size: 15.5px; }
+.stake { font-size: 16px; }
+.cta { font-size: 18px; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.18); }
+.cta.gold, .cta.hold { text-shadow: none; }
+
+img.brand { height: 46px; width: auto; display: block; margin: -6px 0; filter: drop-shadow(0 2px 3px rgba(27, 35, 64, 0.25)); }
+.lobby-logo { display: block; width: min(250px, 62%); height: auto; margin: -62px auto 6px; filter: drop-shadow(0 6px 10px rgba(27, 35, 64, 0.28)); pointer-events: none; }
+#lobby { overflow: visible; }
+#lobby .stakes { margin-top: 12px; }
+
+.cta.play {
+  background: linear-gradient(#ffd83a, #ffb81f); color: #14401c; font-size: 24px; padding: 13px 10px; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+  box-shadow: inset 0 -4px 0 #d99100, 0 5px 0 #1f6a2b, 0 9px 16px rgba(27, 35, 64, 0.22); border-radius: 16px; text-transform: uppercase; letter-spacing: 0.6px;
+  margin-bottom: 5px; animation: playPulse 1.8s ease-in-out infinite;
+}
+.cta.play span { opacity: 0.75; font-size: 0.8em; margin-left: 4px; }
+.cta.play:active { transform: translateY(4px); box-shadow: inset 0 -2px 0 #d99100, 0 1px 0 #1f6a2b; animation: none; }
+@keyframes playPulse { 50% { transform: scale(1.025); } }
+
+#hint {
+  align-self: center; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px;
+  background: rgba(27, 35, 64, 0.88); color: #fff; font-size: 14.5px; white-space: nowrap; box-shadow: var(--shadow);
+  opacity: 0; transform: translateY(-6px); transition: opacity 0.45s ease, transform 0.45s ease; pointer-events: none !important;
+}
+#hint.show { opacity: 1; transform: none; }
+#hint .tier { font-size: 11.5px; }
+#hint .ic { width: 15px; height: 15px; color: var(--gold); }
+
+.odds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+.odds span { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 7px 4px; border-radius: 12px; background: var(--soft); font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.odds span b { font-size: 17px; line-height: 1.1; }
+.odds span .ic { width: 15px; height: 15px; }
+.odds .gold { background: #fff4d1; color: #8a5a00; }
+.odds .pos { background: var(--green-soft); color: var(--green); }
+.odds .neg { background: var(--red-soft); color: var(--red); }
+.sh-empty { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 14px 0 6px; font-weight: 700; font-size: 13px; color: var(--muted); }
+@media (max-width: 720px) {
+  img.brand { height: 40px; }
+  #hint { font-size: 13.5px; }
+}

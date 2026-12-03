@@ -7,7 +7,7 @@
     <meta name="description" content="Found a startup, out-manoeuvre rival firms, and ride it to an exit — or watch it all come crashing down." />
     <meta name="theme-color" content="#cdeafc" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="./icon-192.png" type="image/png" />
     <link rel="apple-touch-icon" href="./icon-192.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -18,7 +18,7 @@
     <div id="labels"></div>
 
     <header id="topbar">
-      <div class="brand"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#1b2340"/><rect x="11" y="37" width="11" height="16" rx="3" fill="#4563ff"/><rect x="26.500" y="28" width="11" height="25" rx="3" fill="#12b886"/><rect x="42" y="19" width="11" height="34" rx="3" fill="#ffb81f"/><path d="M10 19l11.500 10L33 19l16-9" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M41 9.500h9v9" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="brand-text">Venture<b>Tactical</b></span></div>
+      <img class="brand" src="./logo-small.webp" alt="Venture Tactical" />
       <div class="city-chip" title="This round's city"><i data-ic="pin"></i><span id="cityName"></span></div>
       <div class="spacer"></div>
       <div class="pill" title="Play credits"><i data-ic="cash"></i><span id="balance">$0</span></div>
@@ -45,6 +45,7 @@
         </div>
         <div class="threat-strip" id="threat"><div class="ts-row"><span id="threatText"></span><span class="ladder" id="ladder"></span></div><div class="bar"><i id="huntBar"></i></div></div>
       </section>
+      <div id="hint"></div>
       <div id="feed"></div>
     </div>
 
@@ -53,7 +54,7 @@
     <section id="actions" class="hidden"></section>
 
     <nav id="dock" class="hidden">
-      <button data-go="market"><i data-ic="expand"></i><span>Start</span></button>
+      <button data-go="market"><i data-ic="expand"></i><span>Buy in</span></button>
       <button data-go="portfolio"><i data-ic="portfolio"></i><span>Businesses</span></button>
       <button data-go="cashout"><i data-ic="cash"></i><span>Cash out</span></button>
     </nav>
@@ -61,12 +62,10 @@
     <section id="sheet" class="card hidden"></section>
 
     <section id="lobby" class="card">
-      <h1>Take the city</h1>
+      <img class="lobby-logo" src="./logo.webp" alt="Venture Tactical" />
       <div class="city-tag" id="cityTag"></div>
-      <p class="sub">Start businesses and watch them spread across the city on their own. Each district has its own risk. Every few seconds the biggest firm swallows the smallest — stay ahead, or be bought out for what you are worth.</p>
-      <p class="hint">Drag to move · pinch or scroll to zoom · two fingers or right-drag to rotate</p>
       <div class="stakes" id="stakes"></div>
-      <button class="cta" id="startBtn">Launch — <span id="startStake"></span></button>
+      <button class="cta play" id="startBtn">Play <span id="startStake"></span></button>
       <button class="link hidden" id="refill">Out of capital — raise a fresh $1,000 (play credits)</button>
       <div class="fine">Round commit <code id="commit">…</code></div>
     </section>
@@ -77,7 +76,7 @@
         <h2 id="resTitle"></h2>
         <div class="res-mult" id="resMult"></div>
         <div class="res-line" id="resLine"></div>
-        <button class="cta" id="againBtn">Back to the market</button>
+        <button class="cta play" id="againBtn">Play again</button>
         <details class="fine"><summary>Round verification</summary><div id="resProof"></div></details>
       </div>
     </div>
