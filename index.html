@@ -35,18 +35,17 @@
         <div class="hud-main">
           <div class="hud-nums">
             <div class="hud-label">Net worth <span class="rank" id="rank"></span></div>
-            <div class="hud-top"><div class="hud-value" id="val">$0</div><span class="chip" id="mult">0.30×</span></div>
-            <div class="hud-cash"><i data-ic="cash"></i><b id="cash">$0</b><span class="pos" id="income">+$0/s</span></div>
+            <div class="hud-top"><div class="hud-value" id="val">$0</div><span class="chip" id="mult">0.96×</span></div>
+            <div class="hud-cash"><i data-ic="cash"></i><b id="cash">$0</b><span class="hud-sub" id="income"></span></div>
           </div>
           <div class="hud-chart">
             <canvas id="spark" width="200" height="44"></canvas>
             <div class="hud-note" id="breakLabel"></div>
           </div>
         </div>
-        <div class="buzz" id="buzzWrap"><span>Buyer interest</span><div class="bar"><i id="buzz"></i></div></div>
-        <div class="hud-foot"><span class="co-tag" id="coTag"></span><span id="wire"><span id="wireText"></span></span></div>
+        <div class="deals"><span>Deals left</span><div class="pips" id="pips"></div></div>
+        <div class="hud-foot"><span class="co-tag"><i data-ic="news"></i></span><span id="wire"><span id="wireText"></span></span></div>
       </section>
-      <div id="alert" class="hidden"></div>
       <div id="feed"></div>
     </div>
 
@@ -55,32 +54,23 @@
     <section id="actions" class="hidden"></section>
 
     <nav id="dock" class="hidden">
+      <button data-go="market"><i data-ic="expand"></i><span>Market</span></button>
       <button data-go="portfolio"><i data-ic="portfolio"></i><span>Portfolio</span></button>
-      <button data-go="expand"><i data-ic="expand"></i><span>Expand</span></button>
-      <button data-go="rivals"><i data-ic="rivals"></i><span>Rivals</span></button>
-      <button data-go="hq"><i data-ic="hq"></i><span>HQ</span></button>
+      <button data-go="cashout"><i data-ic="cash"></i><span>Cash out</span></button>
     </nav>
 
     <section id="sheet" class="card hidden"></section>
 
     <section id="lobby" class="card">
-      <h1>Found your startup</h1>
+      <h1>Build a portfolio</h1>
       <div class="city-tag" id="cityTag"></div>
-      <p class="sub">Build your company until a buyer makes an exit offer. Take the money, or hold out for a bigger one — but hold past the peak and your value starts to fall.</p>
+      <p class="sub">Buy businesses around the city. Each one reports results three times, then matures. Pick your risk — Steady, Growth or Moonshot — make up to six deals, then cash out.</p>
       <p class="hint">Drag to move · pinch or scroll to zoom · two fingers or right-drag to rotate</p>
       <div class="stakes" id="stakes"></div>
       <button class="cta" id="startBtn">Launch — <span id="startStake"></span></button>
       <button class="link hidden" id="refill">Out of capital — raise a fresh $1,000 (play credits)</button>
       <div class="fine">Round commit <code id="commit">…</code></div>
     </section>
-
-    <div id="found" class="modal hidden">
-      <div class="card modal-card found-card">
-        <h2 id="foundTitle">Choose your industry</h2>
-        <p class="sub" id="foundSub"></p>
-        <div id="foundBody"></div>
-      </div>
-    </div>
 
     <div id="result" class="modal hidden">
       <div class="card modal-card">
@@ -97,11 +87,11 @@
       <div class="card modal-card info-card">
         <button class="icon-btn close" id="infoClose" aria-label="Close"><i data-ic="x"></i></button>
         <h2>How Venture Tactical works</h2>
-        <p>Your stake founds a company worth a fraction of it. It grows until a buyer makes an <b>exit offer</b>. Take it and you are paid that amount. Hold out and the next offer may be bigger — but one of the offers is the <b>peak</b>, and you are not told which. Hold past the peak and your value falls: you may get a smaller rescue offer on the way down, or lose everything.</p>
-        <p class="notice"><b>This is a game of chance.</b> The whole ladder of offers (how many, how big, where the peak is and what follows it) is drawn at random before the round begins. The only decision that changes what you are paid is which offer you take. Building ventures, unlocking industries and moving against rivals changes how your company gets from one offer to the next, not the offers themselves. About 1 round in 12 never gets an offer. Rival firms are simulated by the game, not other players.</p>
+        <p>Your stake, less a 4% fee, is your capital. Tap any building to see the business inside and <b>buy</b> it. Every business <b>reports results three times</b> — each report moves its value up or down — and then it matures and stops changing. <b>Sell</b> a business at any time for what it is worth right now. You get six deals a round; when they are done, or whenever you choose, you cash out for the value of everything you hold.</p>
+        <p class="notice"><b>This is a game of chance.</b> The only thing that changes your odds is the <b>risk tier</b> of the businesses you buy. Every tier is an even bet on average: riskier tiers swing wider, they do not pay more in the long run. A business's name, industry, staff, age and location are decoration. Every result is fixed by a seed chosen before the round starts. Rival firms are simulated by the game, not other players.</p>
         <table id="paytable"></table>
         <p class="fine" id="rtp"></p>
-        <p class="fine">Before each round you are shown a commit (a hash of the round's secret seed). After the round the seed and the full offer ladder are revealed so it can be checked against the commit. Balances are play credits with no cash value.</p>
+        <p class="fine">Before each round you are shown a commit (a hash of the round's secret seed). After the round the seed and every roll are revealed so they can be checked against the commit. Balances are play credits with no cash value.</p>
       </div>
     </div>
 

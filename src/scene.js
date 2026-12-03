@@ -991,6 +991,7 @@ export function createScene(canvas, firstCity, onPick = () => {}) {
       marked = m;
       marker.visible = !!m;
     },
+    all: () => buildings,
     freeIn: (sector) => (sectorPools[sector] || []).filter((b) => b.owner < 0),
     info: (b) => ({ owner: b.owner, sector: b.dist && b.dist.sector != null ? b.dist.sector : -1, h: b.h, place: b.dist ? b.dist.name : 'Suburbs' }),
     claim(firm, sector) {

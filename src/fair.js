@@ -1,58 +1,60 @@
-// Outcome engine: every round's result is fixed before the round starts.
+// Outcome engine.
 //
 // NOTE: in this client-only build the seed lives in the browser. For real-money
-// play the seed + outcome draw MUST move to a server; the commit/reveal flow
-// below (hash shown before the round, seed revealed after) stays the same.
-
-// A round is a scripted ladder of exit offers, fixed before the round starts:
+// play the seed and every roll MUST move to a server; the commit/reveal flow
+// (hash shown before the round, seed revealed after) stays the same.
 //
-//   - with probability P_OFFER a first offer arrives, worth V1_LO..V1_HI times the stake
-//     (mean 0.96 / P_OFFER, so "always take the first offer" returns exactly 96%);
-//   - each time an offer is declined, the next one is g times bigger (g drawn in
-//     G_LO..G_HI) with probability q = (1 - S) / (g - S); otherwise that offer was the peak;
-//   - past the peak the value falls. With probability R1 a rescue offer comes at D_LO..D_HI
-//     of the peak (expected rescue value S = R1 * mean(D) of the peak), and after that,
-//     rarely, one more. Otherwise the company goes to zero.
+// How a round pays:
 //
-// q is chosen so that declining an offer on the way up has the same expected value as
-// taking it. Every strategy that never refuses a rescue offer therefore returns 96%;
-// refusing rescue offers returns less.
+//   - A fee of 1 - RTP is taken from the stake once, when the round starts. The rest is
+//     the player's capital.
+//   - Every business the player buys reports results a fixed number of times. Each report
+//     multiplies the business's value by a factor drawn from its risk tier. Every tier's
+//     factor has a mean of exactly 1, so buying, holding and selling are all fair bets.
+//   - The player's final payout is whatever the portfolio is worth when they cash out.
+//
+// Because every bet after the fee is fair, the long-run return is RTP for every way of
+// playing. The risk tier changes how wide the spread of results is, never the average.
+//
+// The rolls are fixed before the round: roll(k, q) depends only on the committed seed,
+// the deal number k and the report number q, not on timing or on anything else.
 export const RTP = 0.96;
-export const P_OFFER = 0.92;
-const V1_LO = 0.55;
-const V1_HI = (2 * RTP) / P_OFFER - V1_LO;
-const G_LO = 1.35;
-const G_HI = 2.1;
-const R1 = 0.6;
-const D_LO = 0.3;
-const D_HI = 0.7;
-const S = (R1 * (D_LO + D_HI)) / 2;
-const R2 = 0.35;
-const CAP = 250;
-const r4 = (x) => Math.round(x * 10000) / 10000;
+export const DEALS = 6; // purchases per round
+export const REPORTS = 3; // results each business reports before it matures
+export const CAP = 500; // net worth is capped at this multiple of the stake
 
-/** Build the offer ladder from a random stream. All values are multiples of the stake. */
-export function buildScript(r) {
-  const s = { ups: [], downs: [], flop: 0 };
-  if (r() >= P_OFFER) {
-    s.flop = r4(0.4 + 0.5 * r()); // never attracts a buyer: peaks here, then fails
-    return s;
-  }
-  let v = V1_LO + (V1_HI - V1_LO) * r();
-  s.ups.push(r4(v));
-  for (;;) {
-    const g = G_LO + (G_HI - G_LO) * r();
-    const q = (1 - S) / (g - S);
-    if (v * g > CAP || r() >= q) break;
-    v *= g;
-    s.ups.push(r4(v));
-  }
-  if (r() < R1) {
-    const w = v * (D_LO + (D_HI - D_LO) * r());
-    s.downs.push(r4(w));
-    if (r() < R2) s.downs.push(r4(w * (0.3 + 0.3 * r())));
-  }
-  return s;
+function tier(key, name, pUp, up, pDown, downLo) {
+  const meanUp = (up[0] + up[1]) / 2;
+  const meanDown = (1 - pUp * meanUp) / pDown; // makes the mean factor exactly 1
+  const down = [downLo, 2 * meanDown - downLo];
+  return { key, name, pUp, up, pDown, down, pBust: Math.max(0, +(1 - pUp - pDown).toFixed(6)), best: Math.pow(up[1], REPORTS) };
+}
+export const TIERS = [
+  tier('steady', 'Steady', 0.8, [1.05, 1.13], 0.2, 0.52),
+  tier('growth', 'Growth', 0.58, [1.25, 1.65], 0.42, 0.2),
+  tier('moonshot', 'Moonshot', 0.3, [2.0, 3.6], 0.4, 0.25),
+];
+
+/** The factor a roll u in [0,1) gives in a tier. 0 means the business goes bust. */
+export function factor(u, t) {
+  if (u < t.pUp) return t.up[0] + (t.up[1] - t.up[0]) * (u / t.pUp);
+  if (u < t.pUp + t.pDown) return t.down[0] + (t.down[1] - t.down[0]) * ((u - t.pUp) / t.pDown);
+  return 0;
+}
+
+/**
+ * The value of a business after a report. `room` is the most this business may be worth
+ * without the player's net worth passing the cap. Near the cap the good outcomes are
+ * replaced by a single jump to the cap, with its chance set so the bet stays fair.
+ */
+export function report(u, t, v, room = Infinity) {
+  if (v * t.up[1] <= room) return v * factor(u, t);
+  if (room <= v) return v;
+  const meanUp = (t.up[0] + t.up[1]) / 2;
+  const low = v * ((1 - t.pUp * meanUp) / (1 - t.pUp)); // mean of the not-up outcomes
+  const p = (v - low) / (room - low);
+  if (u < p) return room;
+  return v * factor(t.pUp + ((u - p) / (1 - p)) * (1 - t.pUp), t);
 }
 
 export function mulberry32(a) {
@@ -86,10 +88,18 @@ export async function sha256Hex(str) {
   return out;
 }
 
-/** Draw the round's script. Pure function of the three inputs. */
-export async function drawOutcome(serverSeed, clientSeed, nonce) {
-  const h = await sha256Hex(`${serverSeed}:${clientSeed}:${nonce}`);
-  const script = buildScript(mulberry32(parseInt(h.slice(0, 8), 16) ^ parseInt(h.slice(8, 16), 16)));
-  // Separate stream for the cosmetic side (path noise, which events fire).
-  return { script, hash: h, rnd: mulberry32(parseInt(h.slice(16, 24), 16)) };
+/** roll(k, q): the roll for report q of deal k, fixed by the round's hash. */
+export function roller(hash) {
+  const h0 = parseInt(hash.slice(0, 8), 16);
+  return (k, q) => {
+    const r = mulberry32((h0 ^ Math.imul(k + 1, 0x9e3779b1) ^ Math.imul(q + 1, 0x85ebca6b)) >>> 0);
+    r();
+    return r();
+  };
+}
+
+/** Fix a round's rolls from the committed server seed, the client seed and the round number. */
+export async function drawRound(serverSeed, clientSeed, nonce) {
+  const hash = await sha256Hex(`${serverSeed}:${clientSeed}:${nonce}`);
+  return { hash, roll: roller(hash) };
 }

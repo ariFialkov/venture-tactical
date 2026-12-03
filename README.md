@@ -1,8 +1,8 @@
 # Venture Tactical
 
-A 3D "simulated multiplayer" betting game. You stake seed capital, steer a startup
-through six quarters against a market of rival firms, and either exit at a multiple
-of your stake or go bankrupt.
+A 3D "simulated multiplayer" betting game. You stake capital, buy and sell businesses
+across a real city alongside rival firms, choose how much risk to take, and cash out
+for whatever your portfolio is worth.
 
 Installable PWA, works on phone and desktop. Built with Vite + three.js.
 
@@ -14,55 +14,34 @@ npm run build    # production build in dist/ (static, host anywhere over HTTPS)
 
 ## How a round works
 
-It plays as an idle tycoon sim built on the original design document: you found a
-company in one industry, grow it through the industry web, and decide which exit offer to
-take.
+1. Pick a stake. A 4% fee comes off once and the rest is your capital (a $25 stake starts you with $24.00).
+2. Every building in the city is a business (a few are vacant lots). Tap one to see its **risk tier**, price and odds, and buy it if you have the cash. The Market panel and the coloured price tags on the map are a few ready-made picks.
+3. Each business **reports results three times**, a few seconds apart. Every report moves its value up or down. After the third it has matured and stops changing.
+4. Sell any business at any time for what it is worth right now. That frees the cash for another deal.
+5. A vacant lot lets you expand a business you already own: the price is added to its value and it gets two more reports.
+6. You get **six deals** a round. When they are used and everything has matured, a buyer takes the whole portfolio and you collect its value. You can also cash out early at any time.
 
-- **Founding.** Once the city is drawn you choose an industry (12 to start from;
-  Technology must be unlocked in play), a sub-industry for your first venture, and how the
-  stake is allocated (property, people or cash). Cities favour different industries.
-- **Four buttons run everything**, and no panel scrolls:
-  - *Portfolio* – one line per asset with a one-tap Upgrade (or Dividend for a subsidiary).
-    Tap a line for that asset's signature move, Upgrade and Sell.
-  - *Expand* – one tile per unlocked industry; one tap starts a venture there.
-  - *Rivals* – one line per firm with a Partner button (which becomes Merge). Tap a firm
-    for its three moves: Partner/Merge, Raid, Hostile takeover.
-  - *HQ* – net worth, cash, income, milestones, and four tiles: Grow team, Raise funding,
-    Insider tip (the one covert move), Industry web.
-- **Tap the map** for the same things in place: a free building to start a venture there,
-  a rival's building for a hostile bid, your own building or a tower to manage it.
-- **The industry web** (`EDGES` in `src/main.js`) unlocks by itself: reach the venture
-  levels a branch needs (easy 2, medium 3, hard 5; ventures and upgrades each count one)
-  and the neighbouring industry opens. Monopolies and completing all milestones grant a
-  bonus industry.
-- **Synergy and monopoly.** Each venture earns +15% for every neighbouring industry you
-  also run (up to 3), +25% in your home industry, and +50% if you hold over half of that
-  industry in the city. Expand shows each industry's current bonus.
-- **News** heats up and cools down industries; **threats** are announced a few seconds
-  ahead and can be defended with one button.
-- **Exit offers.** The company starts at 30% of the stake and grows until a buyer makes
-  an offer. Take it and that is your payout. Hold out and the next offer may be bigger,
-  but one offer is the hidden peak: hold past it and your value falls. On the way down
-  there may be a smaller rescue offer or two; otherwise the company goes to zero.
-  Offers wait for your decision (no timer).
+The whole interface is three buttons: Market, Portfolio and Cash out.
 
-### How this ties to the fixed script
+### Risk tiers
 
-1. **Script draw** (`src/fair.js`) – before the round, `SHA-256(seed:clientSeed:round)`
-   seeds `buildScript()`, which lays out the whole ladder: the offers on the way up (the
-   last one is the peak) and any rescue offers after it. The seed's hash is shown before
-   the round; the seed and ladder are revealed afterwards.
-2. **RTP 96%.** A first offer arrives in 92% of rounds, worth 0.55×–1.54× the stake
-   (0.92 × mean 1.043 = 0.96). After each declined offer the next is `g` times bigger
-   with probability `(1 − S) / (g − S)`, where `S = 0.3` is the expected rescue value past
-   the peak. That makes holding and taking equal in expectation at every offer on the way
-   up, so every strategy returns 96% unless it refuses rescue offers (which returns less).
-   Simulated over 3M rounds: taking the 1st, 2nd or 3rd offer each returns 96.0%.
-3. **Simulation** (`startSeg()` / `tick()`) – net worth is walked from one scripted level
-   to the next with growth, news and shocks. Player moves shift value between cash and
-   assets and push net worth off the path for a while (`R.offset`); success rolls on
-   risky moves are real but only affect the path. The only decision that changes the
-   payout is which offer is taken.
+The risk tier is the only thing about a business that affects the outcome. Names, industries, staff, floors and districts are decoration.
+
+| Tier | Report goes up | Report goes down | Bust | Best case over 3 reports |
+| --- | --- | --- | --- | --- |
+| Steady | 80%, +5% to +13% | 20%, −24% to −48% | never | ×1.4 |
+| Growth | 58%, +25% to +65% | 42%, −44% to −80% | never | ×4.5 |
+| Moonshot | 30%, +100% to +260% | 40%, −45% to −75% | 30% | ×46.7 |
+
+### How the return is fixed at 96%
+
+Every tier's report multiplier has a mean of exactly 1, so every purchase, every hold and every sale is an even bet. The only edge is the 4% fee at the start, which means the long-run return is 96% whichever tiers the player picks, however they size their deals and whenever they sell. Riskier tiers widen the spread of results; they do not change the average. Simulating three million rounds for each of seven very different play styles (all Steady, all-in Moonshot, cutting losers early, banking winners early, random mixes) gave 95.9% to 96.2% for every one.
+
+Net worth is capped at 500× the stake. Near the cap the good outcomes of a report are replaced by a single jump to the cap, with its chance set so the bet stays even.
+
+### How results are fixed before the round
+
+Before the round the game shows a commit, the SHA-256 hash of a secret seed. The roll for report `q` of deal `k` is a pure function of `SHA-256(seed:clientSeed:round)`, `k` and `q` (see `src/fair.js`), so it does not depend on timing or on which building was bought. After the round the seed and every deal's multipliers are shown under "Round verification".
 
 ## The map
 
@@ -96,5 +75,5 @@ To add a city, add an entry to `CITIES`; new landmark types go in `landmarks.js`
 - Balances here are local play credits.
 - The in-game "?" panel states that results are chance-based and rivals are simulated.
   Keep an equivalent disclosure; most gambling regulators require it.
-- The server must also own the offer decisions (take / hold) and persist a round in
+- The server must also own every buy, sell and report, and persist a round in
   progress: today a round abandoned mid-way simply loses the stake.
