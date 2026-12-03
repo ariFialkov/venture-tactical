@@ -72,10 +72,10 @@ const netWorth = () => R.cash + R.biz.reduce((s, x) => s + x.value, 0);
 const minBuy = () => R.stake * 0.02;
 const pctRange = (r) => `${Math.round(Math.abs(r[0] - 1) * 100)}–${Math.round(Math.abs(r[1] - 1) * 100)}%`;
 const tierTag = (t) => `<span class="tier t-${TIERS[t].key}">${ic(TIER_IC[t])} ${TIERS[t].name}</span>`;
+const pc = (f) => Math.round(Math.abs(f - 1) * 100);
 function oddsLine(t) {
   const T = TIERS[t];
-  const lo = [T.down[1], T.down[0]];
-  return `Each result: <b class="pos">${Math.round(T.pUp * 100)}%</b> up ${pctRange(T.up)} · <b class="neg">${Math.round(T.pDown * 100)}%</b> down ${pctRange(lo)}${T.pBust ? ` · <b class="neg">${Math.round(T.pBust * 100)}%</b> bust` : ''}`;
+  return `Each result: <b class="gold">${Math.round(T.pBoom * 100)}%</b> breakout +${pc(T.boom[0])}–${pc(T.boom[1])}% · <b class="pos">${Math.round(T.pUp * 100)}%</b> up ${pc(T.up[0])}–${pc(T.up[1])}% · <b class="neg">${Math.round(T.pDown * 100)}%</b> down ${pc(T.down[1])}–${pc(T.down[0])}%`;
 }
 
 // ---------- territory ----------
@@ -113,7 +113,7 @@ function stepTurf(c, firm, target) {
     for (const b of c.order) {
       if (b.owner < 0) return claim(c, b, firm), true;
       // running into another of your own businesses links the two
-      if (!firm && b.cl && b.cl !== c && b.cl.links && !c.links.has(b.cl)) {
+      if (!firm && !c.hub && b.cl && b.cl !== c && !b.cl.hub && b.cl.links && !c.links.has(b.cl)) {
         c.links.add(b.cl);
         b.cl.links.add(c);
         linked(c, b.cl);
@@ -133,7 +133,10 @@ function spread(dt) {
     const W = mine.reduce((s, c) => s + c.w, 0);
     for (const c of mine) stepTurf(c, i, alive(i) ? Math.min(MAX_CLUSTER, Math.round((rivals[i] * UNIT * c.w) / W)) : 0);
   }
-  if (R && !R.over) for (const x of R.biz) stepTurf(x, 0, sizeOf(x));
+  if (!R) return;
+  // your cash is territory too: it sits around your headquarters
+  stepTurf(R.hub, 0, clamp(Math.round((R.cash / R.stake) * UNIT), 1, MAX_CLUSTER));
+  if (!R.over) for (const x of R.biz) stepTurf(x, 0, sizeOf(x));
 }
 const sizeOf = (x) => clamp(Math.round((x.value / R.stake) * UNIT), 1, MAX_CLUSTER);
 
@@ -246,6 +249,7 @@ async function startRound() {
   const { hash, roll } = await drawRound(proof.seed, proof.client, proof.nonce);
   proof.hash = hash;
   R = { stake, proof, roll, cash: stake * RTP, biz: [], sold: [], k: 0, t: 0, history: [], frac: 0.5, pace: SECTORS.map(() => 1), paceAt: 0, over: false, ending: false, hinted: false, alive: FIRMS.map(() => true), huntAt: FIRST_HUNT, huntFrom: 0, bid: null, reason: '' };
+  R.hub = { hub: true, order: orderFrom(world.firmPos(0)), claimed: [], links: new Set() };
   shown = netWorth();
   state = 'round';
   $('balance').textContent = fmt0(store.balance);
@@ -264,7 +268,7 @@ const speedOf = (x) => paceOf(x.b) * (1 + 0.5 * Math.min(2, x.links.size));
 const gap = (x) => (3.2 + Math.random() * 0.6) / speedOf(x);
 
 function newBiz(b, d, tier, amount) {
-  const x = { b, d, tier, cost: amount, value: amount, q: 0, k: R.k++, next: 0, hist: [], last: 1, claimed: [], order: orderFrom(b), links: new Set() };
+  const x = { b, d, tier, cost: amount, value: amount, q: 0, k: R.k++, next: 0, hist: [], last: 1, banked: 0, claimed: [], order: orderFrom(b), links: new Set() };
   x.next = R.t + 2.2;
   x.chip = chip(`office t-${TIERS[tier].key}`, () => openSheet({ type: 'biz', x }));
   R.biz.push(x);
@@ -287,8 +291,17 @@ function plant(b, amount) {
 /** Start one near the middle of a district (the Start panel's one-tap way in). */
 function plantIn(z) {
   const c = world.padLabel(z, v3);
-  const free = world.all().filter((b) => b.owner < 0 && world.info(b).sector === z);
-  if (!free.length) return toast('No free building left in that district', '');
+  let free = world.all().filter((b) => b.owner < 0 && world.info(b).sector === z);
+  if (!free.length) {
+    // rivals hold the whole district: push one of them off a building
+    const held = world.all().filter((b) => b.owner > 0 && b.cl && world.info(b).sector === z);
+    if (!held.length) return toast('No free building left in that district', '');
+    const b = pick(held);
+    b.cl.claimed.splice(b.cl.claimed.indexOf(b), 1);
+    b.cl = null;
+    world.assign(b, -1);
+    free = [b];
+  }
   // next to a business you already have there if possible, so they join up
   const near = R.biz.find((x) => zoneOf(x.b) === z);
   const p = near ? near.claimed[near.claimed.length - 1] : { x: c.x, z: c.z };
@@ -325,27 +338,36 @@ function sell(x, quiet) {
 }
 
 function doReport(x) {
+  const T = TIERS[x.tier];
   const before = x.value;
+  const base = Math.min(x.cost, before);
   const room = CAP * R.stake - (netWorth() - before);
-  const after_ = report(R.roll(x.k, x.q++), TIERS[x.tier], before, room);
-  const f = after_ / before;
+  const after_ = report(R.roll(x.k, x.q++), T, before, x.cost, room);
+  const d = after_ - before;
+  const f = 1 + d / base;
   x.hist.push(f);
   x.last = f;
-  x.value = after_;
   x.next = R.t + gap(x);
   const pos = top(x.b);
-  if (after_ <= 0) {
-    floater(pos, 'Bust', 'neg');
-    world.burst(pos, 0xef4b5f, 26);
+  if (d >= base * (T.boom[0] - 1) - 1e-9) {
+    // a breakout: the gain is paid straight into cash, where nothing can take it back
+    R.cash += d;
+    x.banked += d;
+    floater(pos, '+' + fmt(d), 'gold');
+    world.burst(pos, [0xffd54a, 0xffb81f, 0xffffff], 60, { speed: 8, up: 10, size: 0.2, life: 2 });
+    world.arc(pos, world.firmPos(0), 0xffd54a);
     world.shake(0.5);
-    toast(`{i:burst} <b>${x.d.name}</b> went bust`, 'neg', -before);
-    x.soldFor = 0;
-    return release(x);
+    toast(`{i:gem} <b>${x.d.name}</b> breaks out: ${fmt(d)} banked as cash`, 'gold', d);
+    return;
   }
-  const d = after_ - before;
+  x.value = after_;
   floater(pos, (d >= 0 ? '+' : '−') + fmt(Math.abs(d)), d >= 0 ? 'pos' : 'neg');
-  world.burst(pos, d >= 0 ? 0x0fae7c : 0xef4b5f, d >= 0 ? Math.min(40, 8 + f * 6) : 8);
-  if (f >= 2) toast(`{i:rocket} <b>${x.d.name}</b> takes off: ×${f.toFixed(2)}`, 'pos', d);
+  world.burst(pos, d >= 0 ? 0x0fae7c : 0xef4b5f, 8);
+  if (x.value < R.stake * 0.004) {
+    // nothing left worth running: close it and return the last few cents
+    toast(`{i:down} <b>${x.d.name}</b> has wound down`, 'neg', x.value + x.banked - x.cost);
+    sell(x, true);
+  }
 }
 
 // ---------- the takeover race ----------
@@ -530,8 +552,9 @@ function finish() {
   $('resTitle').textContent = R.reason === 'won' ? 'Last firm standing' : R.reason === 'bought' ? `Bought out by ${FIRMS[R.buyer].name}` : R.reason === 'broke' && paid > 0 ? 'Forced out' : paid === 0 ? 'Wiped out' : m < 0.6 ? 'A rough round' : m < 1 ? 'Closed a little down' : m < 1.5 ? 'A tidy profit' : m < 3 ? 'A great run' : m < 10 ? 'A blockbuster' : 'A legendary run';
   $('resMult').textContent = m.toFixed(2) + '×';
   $('resMult').classList.toggle('loss', m < 1);
-  const deals = [...R.sold].sort((a, b) => b.soldFor / b.cost - a.soldFor / a.cost);
-  const best = deals.length ? `Best deal: ${deals[0].d.name} ×${(deals[0].soldFor / deals[0].cost).toFixed(2)}${deals.length > 1 ? ` · worst: ${deals[deals.length - 1].d.name} ×${(deals[deals.length - 1].soldFor / deals[deals.length - 1].cost).toFixed(2)}` : ''}` : 'You made no deals this round.';
+  const back = (x) => (x.soldFor + x.banked) / x.cost;
+  const deals = [...R.sold].sort((a, b) => back(b) - back(a));
+  const best = deals.length ? `Best: ${deals[0].d.name} ×${back(deals[0]).toFixed(2)}${deals.length > 1 ? ` · worst: ${deals[deals.length - 1].d.name} ×${back(deals[deals.length - 1]).toFixed(2)}` : ''}` : 'You made no deals this round.';
   $('resLine').innerHTML = `${fmt0(stake)} stake → <b>${fmt(paid)}</b> paid out<br><span class="res-best">${best}</span>`;
   const rolls = [...R.sold].sort((a, b) => a.k - b.k).map((x) => `Deal ${x.k + 1} · ${x.d.name} (${TIERS[x.tier].name}): ${x.hist.map((f) => '×' + f.toFixed(3)).join(', ') || 'sold before its first result'}`);
   $('resProof').innerHTML = `Commit (shown before the round): ${proof.commit}<br>Seed: ${proof.seed}<br>Client seed: ${proof.client} · Round: ${proof.nonce}<br>SHA-256("seed:client:round") = ${proof.hash.slice(0, 16)}… fixes the roll for every deal and report.<br>${rolls.join('<br>')}`;
@@ -589,7 +612,7 @@ function onPick(hit) {
   if (!R || R.over || R.ending || !$('actions').classList.contains('hidden')) return;
   if (hit && hit.b) {
     const b = hit.b;
-    if (b.owner === 0 && b.cl) return openSheet({ type: 'biz', x: b.cl });
+    if (b.owner === 0 && b.cl) return openSheet(b.cl.hub ? { type: 'portfolio' } : { type: 'biz', x: b.cl });
     if (b.owner > 0) return R.alive[b.owner] ? openSheet({ type: 'rival', i: b.owner }) : closeSheet();
     return openSheet({ type: 'site', b });
   }
@@ -629,8 +652,8 @@ const VIEWS = {
     const x = sheet.x;
     return (
       head(x.d.icon, x.d.name, `${x.d.kind} · ${x.d.place}`) +
-      stats([['Worth now', fmt(x.value), gain(x)], ['You put in', fmt(x.cost)], ['Territory', `${x.claimed.length} building${x.claimed.length > 1 ? 's' : ''}`]]) +
-      `<div class="hist">${tierTag(x.tier)}${x.links.size ? `<span class="link-b">${ic('partner')} Joined · ×${(1 + 0.5 * Math.min(2, x.links.size)).toFixed(1)} speed</span>` : ''}${x.hist.slice(-5).map((f) => `<span class="${f >= 1 ? 'pos' : 'neg'}">${f >= 1 ? '+' : '−'}${Math.abs(Math.round((f - 1) * 100))}%</span>`).join('')}</div>` +
+      stats([['Worth now', fmt(x.value), gain(x)], ['You put in', fmt(x.cost)], x.banked ? ['Banked', fmt(x.banked), 'gold'] : ['Territory', `${x.claimed.length} building${x.claimed.length > 1 ? 's' : ''}`]]) +
+      `<div class="hist">${tierTag(x.tier)}${x.links.size ? `<span class="link-b">${ic('partner')} Joined · ×${(1 + 0.5 * Math.min(2, x.links.size)).toFixed(1)} speed</span>` : ''}${x.hist.slice(-5).map((f) => `<span class="${f >= TIERS[x.tier].boom[0] - 1e-6 ? 'gold' : f >= 1 ? 'pos' : 'neg'}">${f >= 1 ? '+' : '−'}${Math.abs(Math.round((f - 1) * 100))}%</span>`).join('')}</div>` +
       `<button class="act dark" data-act="sellthis"><span class="a-l">Sell for ${fmt(x.value)}</span><span class="a-c ${gain(x)}">${x.value >= x.cost ? '+' : '−'}${fmt(Math.abs(x.value - x.cost))}</span><span class="a-h">Bank today's value before the next result</span></button>` +
       `<div class="sh-note">${oddsLine(x.tier)}</div>`
     );
@@ -832,8 +855,8 @@ $('infoBtn').onclick = () => $('info').classList.remove('hidden');
 $('infoClose').onclick = () => $('info').classList.add('hidden');
 $('info').onclick = (e) => e.target.id === 'info' && $('info').classList.add('hidden');
 $('paytable').innerHTML =
-  '<tr><th>Risk</th><th>Districts</th><th>Result goes up</th><th>Result goes down</th></tr>' +
-  TIERS.map((T, t) => `<tr><td>${tierTag(t)}</td><td>${['Industry, health, suburbs', 'Retail, finance', 'Tech'][t]}</td><td><b>${Math.round(T.pUp * 100)}%</b><br>+${pctRange(T.up)}</td><td><b>${Math.round(T.pDown * 100)}%</b><br>−${pctRange([T.down[1], T.down[0]])}${T.pBust ? `<br><b>${Math.round(T.pBust * 100)}%</b> bust` : ''}</td></tr>`).join('');
+  '<tr><th>Risk</th><th>Breakout</th><th>Up</th><th>Down</th></tr>' +
+  TIERS.map((T, t) => `<tr><td>${tierTag(t)}<br><small>${['Industry, health, suburbs', 'Retail, finance', 'Tech'][t]}</small></td><td><b>${Math.round(T.pBoom * 100)}%</b><br>+${pc(T.boom[0])}–${pc(T.boom[1])}%</td><td><b>${Math.round(T.pUp * 100)}%</b><br>+${pc(T.up[0])}–${pc(T.up[1])}%</td><td><b>${Math.round(T.pDown * 100)}%</b><br>−${pc(T.down[1])}–${pc(T.down[0])}%</td></tr>`).join('');
 $('rtp').textContent = `Long-run return to player: ${(RTP * 100).toFixed(0)}%, the same for every tier and every way of playing. The ${Math.round((1 - RTP) * 100)}% fee is taken once, at the start; every result after that is an even bet. Net worth is capped at ${CAP}× the stake.`;
 $('hqBtn').onclick = () => world.focusHQ();
 $('mapBtn').onclick = () => world.overview();

@@ -16,7 +16,7 @@ npm run build    # production build in dist/ (static, host anywhere over HTTPS)
 
 1. Pick a stake. A 4% fee comes off once and the rest is your cash (a $25 stake starts you with $24.00).
 2. **Start a business**: tap any free building, or use the Start panel, and put in a quarter, half or all of your cash. The district decides the risk.
-3. From then on the business runs itself. Every few seconds it gets a **result** that moves its value up or down. It spreads over the nearest free buildings as it grows and gives them up as it shrinks, so its territory on the map is its value.
+3. From then on the business runs itself. Every few seconds it gets a **result**: usually a modest move up or down, and now and then a **breakout** worth several times what you put in. A breakout's gain is paid straight into your cash, where later results cannot take it back. The business spreads over the nearest free buildings as it grows and gives them up as it shrinks; your cash shows as territory around your headquarters.
 4. **Sell** a business at any time to bank what it is worth right now.
 5. Two of your businesses that grow into each other **join up** and get results 50% faster (up to 2× with two neighbours). A booming district gets results 50% faster; a quiet one 30% slower. Speed changes the pace, not the odds.
 6. Five rival firms hold territory the same way, in proportion to their size. **Every few seconds the biggest rival swallows the smallest firm left** and takes its territory. The HUD always shows the countdown and who is smallest.
@@ -30,17 +30,19 @@ The whole interface is three buttons: Start, Businesses and Cash out.
 
 The risk level of the district is the only thing about a business that affects the outcome. Names and trades are decoration.
 
-| Risk | Districts | Result goes up | Result goes down | Bust |
+| Risk | Districts | Breakout | Up | Down |
 | --- | --- | --- | --- | --- |
-| Steady | Industry, health, suburbs | 60%, +2% to +8% | 40%, −3% to −12% | never |
-| Growth | Retail, finance | 55%, +8% to +24% | 45%, −8% to −31% | never |
-| Moonshot | Tech | 40%, +30% to +90% | 52%, −15% to −47% | 8% |
+| Steady | Industry, health, suburbs | 2%, +50% to +200% | 58%, +2% to +9% | 40%, −4% to −22% |
+| Growth | Retail, finance | 6%, +100% to +700% | 48%, +8% to +26% | 46%, −41% to −65% |
+| Moonshot | Tech | 3%, +300% to +4,900% | 28%, +15% to +60% | 69%, −47% to −90% |
 
-Results keep coming for as long as a business is held, so each one is a small move. Large single swings would compound into near-certain decay with a rare jackpot.
+Every percentage is of what you put into the business, or of its current value if that is lower. So a healthy business moves in steps of its original size, a struggling one shrinks in proportion and never goes below zero, and breakouts stay big. Breakouts are skewed: most land near the low end of the range and a few are far larger.
+
+This shape is deliberate. Results keep coming for as long as a business is held, and if gains compounded they would mostly be given back; paying breakouts into cash makes big wins stick. In a model of whole rounds (results, rivals and the takeover race), putting everything into one Growth business ends above the stake about 25% of the time, at 2× or more 15%, 3× or more 10% and 5× or more 5%, and loses most of the stake otherwise. Half the cash in one Moonshot business reaches 10× about 1.4% of the time. Steady stays close to the stake.
 
 ### How the return is fixed at 96%
 
-Every tier's report multiplier has a mean of exactly 1, so starting a business, holding it and selling it are all even bets. How often results arrive (joined-up businesses, booming districts) changes how many of those even bets happen per minute, not their average. Taking over a rival is the same bet at Growth odds. Being bought out pays current value, and when it happens depends only on sizes at that moment, never on rolls still to come, so it does not change the average either. The only edge is the 4% fee at the start, which means the long-run return is 96% whichever tiers the player picks, however they size their deals and whenever they sell. Riskier tiers widen the spread of results; they do not change the average. Checked two ways: each risk level's multiplier averages 1.00000 over two million evenly spaced rolls, and four million simulated rounds per risk level (half the cash in one business, held for 6 to 16 results) returned 95.8% to 96.0%.
+Every tier's report multiplier has a mean of exactly 1, so starting a business, holding it and selling it are all even bets. How often results arrive (joined-up businesses, booming districts) changes how many of those even bets happen per minute, not their average. Taking over a rival is the same bet at Growth odds. Being bought out pays current value, and when it happens depends only on sizes at that moment, never on rolls still to come, so it does not change the average either. The only edge is the 4% fee at the start, which means the long-run return is 96% whichever tiers the player picks, however they size their deals and whenever they sell. Riskier tiers widen the spread of results; they do not change the average. Checked two ways: each risk level's multiplier averages 1.00000 over a million evenly spaced rolls, and 150,000 modelled rounds for each of six play styles returned 94.4% to 97.1% (sampling noise is wide because of the rare large wins).
 
 Net worth is capped at 500× the stake. Near the cap the good outcomes of a report are replaced by a single jump to the cap, with its chance set so the bet stays even.
 

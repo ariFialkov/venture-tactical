@@ -441,3 +441,11 @@ div.lbl { pointer-events: none; cursor: default; }
 @media (max-width: 720px) {
   .lbl.sector span.tier { display: inline-flex; font-size: 10px; padding: 0 4px 0 3px; }
 }
+
+/* ---------- breakouts ---------- */
+.gold { color: #c98a00; }
+.float.gold { color: #e09a00; font-size: 20px; }
+.toast.gold { border-left-color: var(--gold); background: #fffaea; }
+.sh-stats .b.gold { color: #c98a00; }
+.hist > span.gold:not(.tier) { background: #fff3cf; color: #8a5d00; }
+#paytable small { color: var(--muted); font-weight: 600; white-space: normal; }

@@ -23,40 +23,55 @@
 export const RTP = 0.96;
 export const CAP = 500; // net worth is capped at this multiple of the stake
 
-function tier(key, name, pUp, up, pDown, downLo) {
-  const meanUp = (up[0] + up[1]) / 2;
-  const meanDown = (1 - pUp * meanUp) / pDown; // makes the mean factor exactly 1
+// A result is one of: a breakout (rare, big), a gain or a loss, each a multiple f of the
+// business's base. The base is what was put into the business, or its current value if
+// that is lower:
+//
+//     value after = value + base * (f - 1)        base = min(put in, value)
+//
+// So a healthy business moves in steps of its original size, while a struggling one
+// shrinks in proportion and never goes below zero. The game pays a breakout's gain
+// straight into the player's cash, where later results cannot take it back.
+// The size of the losses is solved so that the mean of f is exactly 1, which makes every
+// result an even bet whatever the base is.
+// Breakouts are skewed: most are near the low end of their range, a few are far bigger
+// (the roll is raised to the power `skew` before it picks a point in the range).
+export function tier(key, name, pBoom, boom, skew, pUp, up, downLo) {
+  const pDown = +(1 - pBoom - pUp).toFixed(6);
+  const good = pBoom * (boom[0] + (boom[1] - boom[0]) / (skew + 1)) + pUp * ((up[0] + up[1]) / 2);
+  const meanDown = (1 - good) / pDown;
   const down = [downLo, 2 * meanDown - downLo];
-  return { key, name, pUp, up, pDown, down, pBust: Math.max(0, +(1 - pUp - pDown).toFixed(6)), };
+  const pGood = pBoom + pUp;
+  return { key, name, pBoom, boom, skew, pUp, up, pDown, down, pGood, meanDown };
 }
-// Results keep coming for as long as a business is held, so each one is a small move:
-// big single swings would compound into almost-certain decay with a rare jackpot.
 export const TIERS = [
-  tier('steady', 'Steady', 0.6, [1.02, 1.08], 0.4, 0.88),
-  tier('growth', 'Growth', 0.55, [1.08, 1.24], 0.45, 0.69),
-  tier('moonshot', 'Moonshot', 0.4, [1.3, 1.9], 0.52, 0.534),
+  tier('steady', 'Steady', 0.02, [1.5, 3], 2, 0.58, [1.02, 1.09], 0.78),
+  tier('growth', 'Growth', 0.06, [2, 8], 2.5, 0.48, [1.08, 1.26], 0.35),
+  tier('moonshot', 'Moonshot', 0.03, [4, 50], 4, 0.28, [1.15, 1.6], 0.1),
 ];
 
-/** The factor a roll u in [0,1) gives in a tier. 0 means the business goes bust. */
+const lerp = (r, x) => r[0] + (r[1] - r[0]) * x;
+/** The multiple f a roll u in [0,1) gives in a tier. */
 export function factor(u, t) {
-  if (u < t.pUp) return t.up[0] + (t.up[1] - t.up[0]) * (u / t.pUp);
-  if (u < t.pUp + t.pDown) return t.down[0] + (t.down[1] - t.down[0]) * ((u - t.pUp) / t.pDown);
-  return 0;
+  if (u < t.pBoom) return lerp(t.boom, Math.pow(u / t.pBoom, t.skew));
+  if (u < t.pGood) return lerp(t.up, (u - t.pBoom) / t.pUp);
+  return lerp(t.down, (u - t.pGood) / t.pDown);
 }
 
 /**
- * The value of a business after a report. `room` is the most this business may be worth
- * without the player's net worth passing the cap. Near the cap the good outcomes are
- * replaced by a single jump to the cap, with its chance set so the bet stays fair.
+ * The value of a business after a result. `cost` is what was put into it. `room` is the
+ * most it may be worth without the player's net worth passing the cap: near the cap the
+ * good outcomes are replaced by a single jump to the cap, with its chance set so the bet
+ * stays even.
  */
-export function report(u, t, v, room = Infinity) {
-  if (v * t.up[1] <= room) return v * factor(u, t);
+export function report(u, t, v, cost, room = Infinity) {
+  const base = Math.min(cost, v);
+  if (v + base * (t.boom[1] - 1) <= room) return v + base * (factor(u, t) - 1);
   if (room <= v) return v;
-  const meanUp = (t.up[0] + t.up[1]) / 2;
-  const low = v * ((1 - t.pUp * meanUp) / (1 - t.pUp)); // mean of the not-up outcomes
+  const low = v + base * (t.meanDown - 1); // mean of the losing outcomes
   const p = (v - low) / (room - low);
   if (u < p) return room;
-  return v * factor(t.pUp + ((u - p) / (1 - p)) * (1 - t.pUp), t);
+  return v + base * (factor(t.pGood + ((u - p) / (1 - p)) * t.pDown, t) - 1);
 }
 
 export function mulberry32(a) {
