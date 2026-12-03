@@ -19,7 +19,10 @@ npm run build    # production build in dist/ (static, host anywhere over HTTPS)
 3. Each business **reports results three times**, a few seconds apart. Every report moves its value up or down. After the third it has matured and stops changing.
 4. Sell any business at any time for what it is worth right now. That frees the cash for another deal.
 5. A vacant lot lets you expand a business you already own: the price is added to its value and it gets two more reports.
-6. You get **six deals** a round. When they are used and everything has matured, a buyer takes the whole portfolio and you collect its value. You can also cash out early at any time.
+6. Five rival firms grow alongside you. **Every few seconds the biggest rival swallows the smallest firm left** and grows by its size. The HUD always shows the countdown and who is smallest.
+7. If the smallest firm is you, you get a seven-second warning. Outgrow the next smallest rival in that time and the predator turns on them instead; otherwise you are **bought out** and paid exactly what your cash and businesses are worth.
+8. Tap a rival to **take it over** when you have the cash. It joins your portfolio as a Growth business and is out of the race.
+9. The round ends when you are bought out, when you cash out, when you run out of capital, or when you are the **last firm standing**. Rounds last under a minute on average.
 
 The whole interface is three buttons: Market, Portfolio and Cash out.
 
@@ -35,7 +38,7 @@ The risk tier is the only thing about a business that affects the outcome. Names
 
 ### How the return is fixed at 96%
 
-Every tier's report multiplier has a mean of exactly 1, so every purchase, every hold and every sale is an even bet. The only edge is the 4% fee at the start, which means the long-run return is 96% whichever tiers the player picks, however they size their deals and whenever they sell. Riskier tiers widen the spread of results; they do not change the average. Simulating three million rounds for each of seven very different play styles (all Steady, all-in Moonshot, cutting losers early, banking winners early, random mixes) gave 95.9% to 96.2% for every one.
+Every tier's report multiplier has a mean of exactly 1, so every purchase, every hold and every sale is an even bet. Taking over a rival is the same bet at Growth odds. Being bought out pays current value, and when it happens depends only on sizes at that moment, never on rolls still to come, so it does not change the average either. The only edge is the 4% fee at the start, which means the long-run return is 96% whichever tiers the player picks, however they size their deals and whenever they sell. Riskier tiers widen the spread of results; they do not change the average. Simulating three million rounds for each of seven very different play styles (all Steady, all-in Moonshot, cutting losers early, banking winners early, random mixes) gave 95.9% to 96.2% for every one. A further 1,000 rounds played inside the real game with the takeover race running (four play styles) averaged 0.92 to 1.02 of the stake, each within sampling error of 96%.
 
 Net worth is capped at 500× the stake. Near the cap the good outcomes of a report are replaced by a single jump to the cap, with its chance set so the bet stays even.
 
@@ -75,5 +78,7 @@ To add a city, add an entry to `CITIES`; new landmark types go in `landmarks.js`
 - Balances here are local play credits.
 - The in-game "?" panel states that results are chance-based and rivals are simulated.
   Keep an equivalent disclosure; most gambling regulators require it.
+- Rival sizes and takeover timing are simulated in the browser with ordinary random
+  numbers. They decide when a round ends, so they must move to the server too.
 - The server must also own every buy, sell and report, and persist a round in
   progress: today a round abandoned mid-way simply loses the stake.

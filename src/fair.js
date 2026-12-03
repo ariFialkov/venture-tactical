@@ -11,7 +11,9 @@
 //   - Every business the player buys reports results a fixed number of times. Each report
 //     multiplies the business's value by a factor drawn from its risk tier. Every tier's
 //     factor has a mean of exactly 1, so buying, holding and selling are all fair bets.
-//   - The player's final payout is whatever the portfolio is worth when they cash out.
+//   - The player's final payout is whatever their cash and businesses are worth when the
+//     round ends: when they cash out, when a rival firm buys them out, or when they are
+//     the last firm standing. The end of the round never depends on rolls still to come.
 //
 // Because every bet after the fee is fair, the long-run return is RTP for every way of
 // playing. The risk tier changes how wide the spread of results is, never the average.
@@ -19,7 +21,6 @@
 // The rolls are fixed before the round: roll(k, q) depends only on the committed seed,
 // the deal number k and the report number q, not on timing or on anything else.
 export const RTP = 0.96;
-export const DEALS = 6; // purchases per round
 export const REPORTS = 3; // results each business reports before it matures
 export const CAP = 500; // net worth is capped at this multiple of the stake
 

@@ -43,7 +43,7 @@
             <div class="hud-note" id="breakLabel"></div>
           </div>
         </div>
-        <div class="deals"><span>Deals left</span><div class="pips" id="pips"></div></div>
+        <div class="threat-strip" id="threat"><div class="ts-row"><span id="threatText"></span><span class="ladder" id="ladder"></span></div><div class="bar"><i id="huntBar"></i></div></div>
         <div class="hud-foot"><span class="co-tag"><i data-ic="news"></i></span><span id="wire"><span id="wireText"></span></span></div>
       </section>
       <div id="feed"></div>
@@ -64,7 +64,7 @@
     <section id="lobby" class="card">
       <h1>Build a portfolio</h1>
       <div class="city-tag" id="cityTag"></div>
-      <p class="sub">Buy businesses around the city. Each one reports results three times, then matures. Pick your risk — Steady, Growth or Moonshot — make up to six deals, then cash out.</p>
+      <p class="sub">Buy businesses and grow faster than five rival firms. Every few seconds the biggest swallows the smallest. Get bought out and you are paid what you are worth — or be the last firm standing.</p>
       <p class="hint">Drag to move · pinch or scroll to zoom · two fingers or right-drag to rotate</p>
       <div class="stakes" id="stakes"></div>
       <button class="cta" id="startBtn">Launch — <span id="startStake"></span></button>
@@ -87,7 +87,8 @@
       <div class="card modal-card info-card">
         <button class="icon-btn close" id="infoClose" aria-label="Close"><i data-ic="x"></i></button>
         <h2>How Venture Tactical works</h2>
-        <p>Your stake, less a 4% fee, is your capital. Tap any building to see the business inside and <b>buy</b> it. Every business <b>reports results three times</b> — each report moves its value up or down — and then it matures and stops changing. <b>Sell</b> a business at any time for what it is worth right now. You get six deals a round; when they are done, or whenever you choose, you cash out for the value of everything you hold.</p>
+        <p>Your stake, less a 4% fee, is your capital. Tap any building to see the business inside and <b>buy</b> it. Every business <b>reports results three times</b> — each report moves its value up or down — and then it matures and stops changing. <b>Sell</b> a business at any time for what it is worth right now.</p>
+        <p>Five rival firms are growing alongside you. <b>Every few seconds the biggest rival swallows the smallest firm left.</b> If that is you, you are bought out and paid exactly what your cash and businesses are worth, and the round ends. You can take a smaller rival over yourself when you have the cash, cash out whenever you like, or outlast everyone and finish as the last firm standing.</p>
         <p class="notice"><b>This is a game of chance.</b> The only thing that changes your odds is the <b>risk tier</b> of the businesses you buy. Every tier is an even bet on average: riskier tiers swing wider, they do not pay more in the long run. A business's name, industry, staff, age and location are decoration. Every result is fixed by a seed chosen before the round starts. Rival firms are simulated by the game, not other players.</p>
         <table id="paytable"></table>
         <p class="fine" id="rtp"></p>
