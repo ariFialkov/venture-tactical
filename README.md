@@ -32,13 +32,15 @@ The risk level of the district is the only thing about a business that affects t
 
 | Risk | Districts | Result goes up | Result goes down | Bust |
 | --- | --- | --- | --- | --- |
-| Steady | Industry, health, suburbs | 80%, +5% to +13% | 20%, −24% to −48% | never |
-| Growth | Retail, finance | 58%, +25% to +65% | 42%, −44% to −80% | never |
-| Moonshot | Tech | 30%, +100% to +260% | 40%, −45% to −75% | 30% |
+| Steady | Industry, health, suburbs | 60%, +2% to +8% | 40%, −3% to −12% | never |
+| Growth | Retail, finance | 55%, +8% to +24% | 45%, −8% to −31% | never |
+| Moonshot | Tech | 40%, +30% to +90% | 52%, −15% to −47% | 8% |
+
+Results keep coming for as long as a business is held, so each one is a small move. Large single swings would compound into near-certain decay with a rare jackpot.
 
 ### How the return is fixed at 96%
 
-Every tier's report multiplier has a mean of exactly 1, so starting a business, holding it and selling it are all even bets. How often results arrive (joined-up businesses, booming districts) changes how many of those even bets happen per minute, not their average. Taking over a rival is the same bet at Growth odds. Being bought out pays current value, and when it happens depends only on sizes at that moment, never on rolls still to come, so it does not change the average either. The only edge is the 4% fee at the start, which means the long-run return is 96% whichever tiers the player picks, however they size their deals and whenever they sell. Riskier tiers widen the spread of results; they do not change the average. Simulating three million rounds for each of seven very different play styles (all Steady, all-in Moonshot, cutting losers early, banking winners early, random mixes) gave 95.9% to 96.2% for every one. A further 1,000 rounds played inside the real game with the takeover race running (four play styles) averaged 0.92 to 1.02 of the stake, each within sampling error of 96%.
+Every tier's report multiplier has a mean of exactly 1, so starting a business, holding it and selling it are all even bets. How often results arrive (joined-up businesses, booming districts) changes how many of those even bets happen per minute, not their average. Taking over a rival is the same bet at Growth odds. Being bought out pays current value, and when it happens depends only on sizes at that moment, never on rolls still to come, so it does not change the average either. The only edge is the 4% fee at the start, which means the long-run return is 96% whichever tiers the player picks, however they size their deals and whenever they sell. Riskier tiers widen the spread of results; they do not change the average. Checked two ways: each risk level's multiplier averages 1.00000 over two million evenly spaced rolls, and four million simulated rounds per risk level (half the cash in one business, held for 6 to 16 results) returned 95.8% to 96.0%.
 
 Net worth is capped at 500× the stake. Near the cap the good outcomes of a report are replaced by a single jump to the cap, with its chance set so the bet stays even.
 

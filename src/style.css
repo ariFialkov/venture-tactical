@@ -438,3 +438,6 @@ div.lbl { pointer-events: none; cursor: default; }
 .act.tile .a-l { justify-content: center; }
 .grid2.g3 .act.tile { text-align: center; }
 .grid2.g3 .act.tile .a-c { justify-self: center; }
+@media (max-width: 720px) {
+  .lbl.sector span.tier { display: inline-flex; font-size: 10px; padding: 0 4px 0 3px; }
+}

@@ -29,10 +29,12 @@ function tier(key, name, pUp, up, pDown, downLo) {
   const down = [downLo, 2 * meanDown - downLo];
   return { key, name, pUp, up, pDown, down, pBust: Math.max(0, +(1 - pUp - pDown).toFixed(6)), };
 }
+// Results keep coming for as long as a business is held, so each one is a small move:
+// big single swings would compound into almost-certain decay with a rare jackpot.
 export const TIERS = [
-  tier('steady', 'Steady', 0.8, [1.05, 1.13], 0.2, 0.52),
-  tier('growth', 'Growth', 0.58, [1.25, 1.65], 0.42, 0.2),
-  tier('moonshot', 'Moonshot', 0.3, [2.0, 3.6], 0.4, 0.25),
+  tier('steady', 'Steady', 0.6, [1.02, 1.08], 0.4, 0.88),
+  tier('growth', 'Growth', 0.55, [1.08, 1.24], 0.45, 0.69),
+  tier('moonshot', 'Moonshot', 0.4, [1.3, 1.9], 0.52, 0.534),
 ];
 
 /** The factor a roll u in [0,1) gives in a tier. 0 means the business goes bust. */
