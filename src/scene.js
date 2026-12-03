@@ -12,11 +12,11 @@ export const FIRMS = [
 ];
 
 export const SECTORS = [
-  { name: 'Tech', icon: '💻' },
-  { name: 'Energy', icon: '⚡' },
-  { name: 'Biotech', icon: '🧬' },
-  { name: 'Retail', icon: '🛍️' },
-  { name: 'Finance', icon: '🏦' },
+  { name: 'Tech', icon: '' },
+  { name: 'Energy', icon: '' },
+  { name: 'Biotech', icon: '' },
+  { name: 'Retail', icon: '' },
+  { name: 'Finance', icon: '' },
 ];
 
 const GRAV = 18;

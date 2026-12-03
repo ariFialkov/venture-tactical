@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
     <title>Venture Tactical</title>
     <meta name="description" content="Found a startup, out-manoeuvre rival firms, and ride it to an exit — or watch it all come crashing down." />
-    <meta name="theme-color" content="#cfeeff" />
+    <meta name="theme-color" content="#cdeafc" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icon-192.png" />
@@ -18,36 +18,47 @@
     <div id="labels"></div>
 
     <header id="topbar">
-      <div class="brand"><span class="logo">▲</span><span class="brand-text">Venture<b>Tactical</b></span></div>
+      <div class="brand"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#1b2340"/><rect x="11" y="37" width="11" height="16" rx="3" fill="#4563ff"/><rect x="26.500" y="28" width="11" height="25" rx="3" fill="#12b886"/><rect x="42" y="19" width="11" height="34" rx="3" fill="#ffb81f"/><path d="M10 19l11.500 10L33 19l16-9" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M41 9.500h9v9" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="brand-text">Venture<b>Tactical</b></span></div>
+      <div class="city-chip" title="This round's city"><i data-ic="pin"></i><span id="cityName"></span></div>
       <div class="spacer"></div>
-      <div class="pill" id="balance" title="Play credits">$0</div>
-      <button class="icon-btn" id="hqBtn" aria-label="Go to your HQ" title="Go to your HQ">⌖</button>
-      <button class="icon-btn" id="mapBtn" aria-label="Whole city" title="Whole city">🗺️</button>
-      <button class="icon-btn" id="infoBtn" aria-label="How it works">?</button>
+      <div class="pill" title="Play credits"><i data-ic="cash"></i><span id="balance">$0</span></div>
+      <button class="icon-btn" id="infoBtn" aria-label="How it works"><i data-ic="help"></i></button>
     </header>
 
-    <div id="wire"><span class="wire-tag">MARKET WIRE</span><span id="wireText"></span></div>
+    <div id="mapctl">
+      <button class="icon-btn" id="hqBtn" aria-label="Go to your HQ" title="Go to your HQ"><i data-ic="locate"></i></button>
+      <button class="icon-btn" id="mapBtn" aria-label="Whole city" title="Whole city"><i data-ic="map"></i></button>
+    </div>
 
-    <section id="hud" class="card hidden">
-      <div class="hud-label">Net worth <span class="rank" id="rank"></span></div>
-      <div class="hud-top"><div class="hud-value" id="val">$0</div><span class="chip" id="mult">0.30×</span></div>
-      <canvas id="spark" width="200" height="44"></canvas>
-      <div class="hud-note" id="breakLabel"></div>
-      <div class="hud-cash"><span>💵 <b id="cash">$0</b></span><span class="pos" id="income">+$0/s</span></div>
-      <div class="buzz" id="buzzWrap"><span>Buyer interest</span><div class="bar"><i id="buzz"></i></div></div>
-    </section>
+    <div id="stack">
+      <section id="hud" class="card hidden">
+        <div class="hud-main">
+          <div class="hud-nums">
+            <div class="hud-label">Net worth <span class="rank" id="rank"></span></div>
+            <div class="hud-top"><div class="hud-value" id="val">$0</div><span class="chip" id="mult">0.30×</span></div>
+            <div class="hud-cash"><i data-ic="cash"></i><b id="cash">$0</b><span class="pos" id="income">+$0/s</span></div>
+          </div>
+          <div class="hud-chart">
+            <canvas id="spark" width="200" height="44"></canvas>
+            <div class="hud-note" id="breakLabel"></div>
+          </div>
+        </div>
+        <div class="buzz" id="buzzWrap"><span>Buyer interest</span><div class="bar"><i id="buzz"></i></div></div>
+        <div class="hud-foot"><span class="co-tag" id="coTag"></span><span id="wire"><span id="wireText"></span></span></div>
+      </section>
+      <div id="alert" class="hidden"></div>
+      <div id="feed"></div>
+    </div>
 
     <section id="board" class="card hidden"></section>
-
-    <div id="feed"></div>
 
     <section id="actions" class="hidden"></section>
 
     <nav id="dock" class="hidden">
-      <button data-go="portfolio">🏢<span>Portfolio</span></button>
-      <button data-go="expand">🏗️<span>Expand</span></button>
-      <button data-go="rivals">⚔️<span>Rivals</span></button>
-      <button data-go="hq">★<span>HQ</span></button>
+      <button data-go="portfolio"><i data-ic="portfolio"></i><span>Portfolio</span></button>
+      <button data-go="expand"><i data-ic="expand"></i><span>Expand</span></button>
+      <button data-go="rivals"><i data-ic="rivals"></i><span>Rivals</span></button>
+      <button data-go="hq"><i data-ic="hq"></i><span>HQ</span></button>
     </nav>
 
     <section id="sheet" class="card hidden"></section>
@@ -84,7 +95,7 @@
 
     <div id="info" class="modal hidden">
       <div class="card modal-card info-card">
-        <button class="icon-btn close" id="infoClose" aria-label="Close">✕</button>
+        <button class="icon-btn close" id="infoClose" aria-label="Close"><i data-ic="x"></i></button>
         <h2>How Venture Tactical works</h2>
         <p>Your stake founds a company worth a fraction of it. It grows until a buyer makes an <b>exit offer</b>. Take it and you are paid that amount. Hold out and the next offer may be bigger — but one of the offers is the <b>peak</b>, and you are not told which. Hold past the peak and your value falls: you may get a smaller rescue offer on the way down, or lose everything.</p>
         <p class="notice"><b>This is a game of chance.</b> The whole ladder of offers (how many, how big, where the peak is and what follows it) is drawn at random before the round begins. The only decision that changes what you are paid is which offer you take. Building ventures, unlocking industries and moving against rivals changes how your company gets from one offer to the next, not the offers themselves. About 1 round in 12 never gets an offer. Rival firms are simulated by the game, not other players.</p>

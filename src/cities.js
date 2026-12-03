@@ -43,7 +43,6 @@ const GLASS = ['#bcd9ee', '#a9c8e6', '#cfe6f2', '#9fb8d8', '#8fb3dd'];
 export const CITIES = {
   london: {
     name: 'London',
-    flag: '🇬🇧',
     seed: 1801,
     angle: 0.17,
     pitch: [2.7, 2.7],
@@ -85,7 +84,6 @@ export const CITIES = {
 
   paris: {
     name: 'Paris',
-    flag: '🇫🇷',
     seed: 1889,
     angle: 0.4636,
     pitch: [2.9, 2.9],
@@ -140,7 +138,6 @@ export const CITIES = {
 
   newyork: {
     name: 'New York',
-    flag: '🇺🇸',
     seed: 1626,
     angle: 0,
     pitch: [3.3, 1.72],
@@ -202,7 +199,6 @@ export const CITIES = {
 
   tokyo: {
     name: 'Tokyo',
-    flag: '🇯🇵',
     seed: 1603,
     angle: 0.1,
     pitch: [2.5, 2.5],
@@ -250,7 +246,6 @@ export const CITIES = {
 
   hongkong: {
     name: 'Hong Kong',
-    flag: '🇭🇰',
     seed: 1842,
     angle: 0.06,
     pitch: [2.4, 2.4],
@@ -302,7 +297,6 @@ export const CITIES = {
 
   sanfrancisco: {
     name: 'San Francisco',
-    flag: '🇺🇸',
     seed: 1849,
     angle: 0,
     pitch: [2.9, 2.1],
@@ -357,7 +351,6 @@ export const CITIES = {
 
   dubai: {
     name: 'Dubai',
-    flag: '🇦🇪',
     seed: 1971,
     angle: -0.08,
     pitch: [2.8, 2.8],
@@ -410,7 +403,6 @@ export const CITIES = {
 
   sydney: {
     name: 'Sydney',
-    flag: '🇦🇺',
     seed: 1788,
     angle: 0.04,
     pitch: [2.6, 2.6],

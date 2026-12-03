@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createScene, FIRMS, SECTORS } from './scene.js';
 import { CITIES } from './cities.js';
+import { ic, icAt, rich, hydrate } from './icons.js';
 import { RTP, P_OFFER, buildScript, mulberry32, drawOutcome, randomSeed, sha256Hex } from './fair.js';
 
 const $ = (id) => document.getElementById(id);
@@ -107,7 +108,7 @@ const sectorLabels = SECTORS.map((s, i) => {
   return el;
 });
 function relabel() {
-  SECTORS.forEach((s, i) => (sectorLabels[i].innerHTML = `${s.icon} <b>${world.sectorName(i)}</b> <span>· ${ZONES[i]}</span><i class="heat"></i>`));
+  SECTORS.forEach((s, i) => (sectorLabels[i].innerHTML = `${ZI[i]} <b>${world.sectorName(i)}</b> <span>· ${ZONES[i]}</span><i class="heat"></i>`));
 }
 function seedMarket() {
   for (let k = 0; k < 45; k++) {
@@ -142,8 +143,7 @@ function toast(text, cls, amount) {
   const el = document.createElement('div');
   el.className = 'toast ' + cls;
   const d = amount == null ? '' : `<span class="d ${amount >= 0 ? 'pos' : 'neg'}">${amount >= 0 ? '+' : '−'}${fmt(Math.abs(amount))}</span>`;
-  el.innerHTML = `<span class="t"></span>${d}`;
-  el.firstChild.textContent = text;
+  el.innerHTML = `<span class="t">${rich(text)}</span>${d}`;
   const feed = $('feed');
   feed.appendChild(el);
   while (feed.children.length > 3) feed.firstChild.remove();
@@ -167,7 +167,8 @@ function renderLobby() {
     };
     $('stakes').appendChild(b);
   }
-  $('cityTag').textContent = `${CITIES[store.city].flag} This round: ${CITIES[store.city].name}`;
+  $('cityTag').innerHTML = `${ic('pin')} This round: <b>${CITIES[store.city].name}</b>`;
+  $('cityName').textContent = CITIES[store.city].name;
   const broke = store.balance < STAKES[0];
   $('startBtn').disabled = broke;
   $('refill').classList.toggle('hidden', !broke);
@@ -188,22 +189,23 @@ async function newCommit() {
 // kind of signature move: cash (money now), gamble (chance of a big win),
 // network (lifts every venture), self (lifts this venture), hedge (blocks a threat)
 const IND = [
-  { name: 'Agriculture', icon: '🌾', zone: 3, noun: 'food depot', subs: ['Crops', 'Cattle', 'Poultry'], blurb: 'Safe and simple. Steady from day one, with room to grow into processing and retail.', use: ['Sell the harvest', 'Turns produce into cash right now', 'cash'] },
-  { name: 'Finance', icon: '🏦', zone: 4, noun: 'branch', subs: ['Banking', 'Insurance', 'Venture capital', 'Private equity'], blurb: 'Hard to master. Hedges protect you and every deal with another firm goes further.', use: ['Hedge the book', 'Automatically blocks the next threat', 'hedge'] },
-  { name: 'Entertainment', icon: '🎬', zone: 0, noun: 'studio', subs: ['Sports', 'TV & movies', 'Music', 'Gaming'], blurb: 'Hit-driven. Viral stunts are risky but pay big when they land.', use: ['Viral stunt', '55% chance of a hit worth 3× the cost', 'gamble', 0.55, 3] },
-  { name: 'Healthcare', icon: '⚕️', zone: 2, noun: 'clinic', subs: ['Pharmaceuticals', 'Medical equipment', 'Care facilities'], blurb: 'Slow approvals, large rewards. Fast-tracking a product can make the round.', use: ['Fast-track approval', '50% chance of approval worth 3.4× the cost', 'gamble', 0.5, 3.4] },
-  { name: 'Education', icon: '🎓', zone: 2, noun: 'campus', subs: ['Schools', 'Universities', 'Learning tools'], blurb: 'Modest margins, but licensing your curriculum lifts everything you own.', use: ['License curriculum', 'Lifts every venture you own', 'network'] },
-  { name: 'Energy', icon: '⚡', zone: 1, noun: 'power plant', subs: ['Oil & gas', 'Nuclear', 'Wind', 'Solar', 'Hydro'], blurb: 'Everything runs on it. Supply contracts lift your whole group.', use: ['Supply contract', 'Lifts every venture you own', 'network'] },
-  { name: 'Transportation', icon: '🚆', zone: 1, noun: 'depot', subs: ['Aviation', 'Railways', 'Roads', 'Maritime'], blurb: 'The connector. New routes lift every venture you own.', use: ['Add a route', 'Lifts every venture you own', 'network'] },
-  { name: 'Real Estate', icon: '🏠', zone: 4, noun: 'property', subs: ['Residential', 'Commercial', 'Industrial'], blurb: 'Needs capital and patience, but lets you buy ANY building in the city.', use: ['Lease out', 'Turns rent into cash right now', 'cash'] },
-  { name: 'Retail', icon: '🛍️', zone: 3, noun: 'store', subs: ['Softlines', 'Hardlines', 'Grocery & convenience'], blurb: 'Lives on product and marketing. Flash sales turn stock into cash.', use: ['Flash sale', 'Turns stock into cash right now', 'cash'] },
-  { name: 'Manufacturing', icon: '🏭', zone: 1, noun: 'factory', subs: ['Consumer goods', 'Machinery', 'Food processing'], blurb: 'A quick, consistent buck with an average ceiling, and the best-connected node in the web.', use: ['Automate the lines', 'A sure, solid lift to this factory', 'self'] },
-  { name: 'Construction', icon: '🏗️', zone: 1, noun: 'yard', subs: ['Residential', 'Commercial', 'Infrastructure'], blurb: 'Lumpy income. Government contracts are a coin-flip worth taking.', use: ['Bid on a government contract', '45% chance of a contract worth 3.6× the cost', 'gamble', 0.45, 3.6] },
-  { name: 'Hospitality', icon: '🏨', zone: 3, noun: 'hotel', subs: ['Hotels', 'Travel', 'Food & drink'], blurb: 'All about location: a goldmine in a tourist city, cut-throat elsewhere.', use: ['Seasonal promotion', 'Fills the rooms: cash right now', 'cash'] },
-  { name: 'Technology', icon: '💻', zone: 0, noun: 'lab', subs: ['Software', 'Hardware', 'AI'], blurb: 'Cannot be your first industry. The hardest to unlock and the fastest to grow.', use: ['Launch an invention', '60% chance of a breakthrough worth 4× the cost', 'gamble', 0.6, 4] },
+  { name: 'Agriculture', icon: '{i:agri}', zone: 3, noun: 'food depot', subs: ['Crops', 'Cattle', 'Poultry'], blurb: 'Safe and simple. Steady from day one, with room to grow into processing and retail.', use: ['Sell the harvest', 'Turns produce into cash right now', 'cash'] },
+  { name: 'Finance', icon: '{i:finance}', zone: 4, noun: 'branch', subs: ['Banking', 'Insurance', 'Venture capital', 'Private equity'], blurb: 'Hard to master. Hedges protect you and every deal with another firm goes further.', use: ['Hedge the book', 'Automatically blocks the next threat', 'hedge'] },
+  { name: 'Entertainment', icon: '{i:ent}', zone: 0, noun: 'studio', subs: ['Sports', 'TV & movies', 'Music', 'Gaming'], blurb: 'Hit-driven. Viral stunts are risky but pay big when they land.', use: ['Viral stunt', '55% chance of a hit worth 3× the cost', 'gamble', 0.55, 3] },
+  { name: 'Healthcare', icon: '{i:health}', zone: 2, noun: 'clinic', subs: ['Pharmaceuticals', 'Medical equipment', 'Care facilities'], blurb: 'Slow approvals, large rewards. Fast-tracking a product can make the round.', use: ['Fast-track approval', '50% chance of approval worth 3.4× the cost', 'gamble', 0.5, 3.4] },
+  { name: 'Education', icon: '{i:edu}', zone: 2, noun: 'campus', subs: ['Schools', 'Universities', 'Learning tools'], blurb: 'Modest margins, but licensing your curriculum lifts everything you own.', use: ['License curriculum', 'Lifts every venture you own', 'network'] },
+  { name: 'Energy', icon: '{i:energy}', zone: 1, noun: 'power plant', subs: ['Oil & gas', 'Nuclear', 'Wind', 'Solar', 'Hydro'], blurb: 'Everything runs on it. Supply contracts lift your whole group.', use: ['Supply contract', 'Lifts every venture you own', 'network'] },
+  { name: 'Transportation', icon: '{i:transport}', zone: 1, noun: 'depot', subs: ['Aviation', 'Railways', 'Roads', 'Maritime'], blurb: 'The connector. New routes lift every venture you own.', use: ['Add a route', 'Lifts every venture you own', 'network'] },
+  { name: 'Real Estate', icon: '{i:realestate}', zone: 4, noun: 'property', subs: ['Residential', 'Commercial', 'Industrial'], blurb: 'Needs capital and patience, but lets you buy ANY building in the city.', use: ['Lease out', 'Turns rent into cash right now', 'cash'] },
+  { name: 'Retail', icon: '{i:retail}', zone: 3, noun: 'store', subs: ['Softlines', 'Hardlines', 'Grocery & convenience'], blurb: 'Lives on product and marketing. Flash sales turn stock into cash.', use: ['Flash sale', 'Turns stock into cash right now', 'cash'] },
+  { name: 'Manufacturing', icon: '{i:factory}', zone: 1, noun: 'factory', subs: ['Consumer goods', 'Machinery', 'Food processing'], blurb: 'A quick, consistent buck with an average ceiling, and the best-connected node in the web.', use: ['Automate the lines', 'A sure, solid lift to this factory', 'self'] },
+  { name: 'Construction', icon: '{i:construction}', zone: 1, noun: 'yard', subs: ['Residential', 'Commercial', 'Infrastructure'], blurb: 'Lumpy income. Government contracts are a coin-flip worth taking.', use: ['Bid on a government contract', '45% chance of a contract worth 3.6× the cost', 'gamble', 0.45, 3.6] },
+  { name: 'Hospitality', icon: '{i:hospitality}', zone: 3, noun: 'hotel', subs: ['Hotels', 'Travel', 'Food & drink'], blurb: 'All about location: a goldmine in a tourist city, cut-throat elsewhere.', use: ['Seasonal promotion', 'Fills the rooms: cash right now', 'cash'] },
+  { name: 'Technology', icon: '{i:tech}', zone: 0, noun: 'lab', subs: ['Software', 'Hardware', 'AI'], blurb: 'Cannot be your first industry. The hardest to unlock and the fastest to grow.', use: ['Launch an invention', '60% chance of a breakthrough worth 4× the cost', 'gamble', 0.6, 4] },
 ];
 const TECH = 12;
 const REAL = 7;
+const ZI = ['tech', 'factory', 'health', 'retail', 'finance'].map((n) => ic(n));
 const ZONES = ['Tech & Media', 'Industry & Energy', 'Health & Education', 'Retail & Leisure', 'Finance & Property'];
 // The industry web: [a, b, difficulty]. 1 = easy (green), 2 = medium (amber), 3 = hard (red).
 const EDGES = [
@@ -427,7 +429,7 @@ function declineOffer() {
   if (R.seg.kind === 'up') {
     // that was the peak
     R.turned = true;
-    after(2.5 + rnd() * 2, () => R && !R.over && toast('📉 The buyer walked away and the market has turned — your value is falling', 'neg'));
+    after(2.5 + rnd() * 2, () => R && !R.over && toast('{i:down} The buyer walked away and the market has turned — your value is falling', 'neg'));
   } else R.di++;
   if (R.di < sc.downs.length) startSeg('down', sc.downs[R.di], 9 + rnd() * 13);
   else startSeg('bust', Math.max(0.01, R.level * 0.04), 8 + rnd() * 10);
@@ -532,8 +534,8 @@ function foundStep1() {
     b.className = 'found';
     b.disabled = i === TECH;
     const n = rivalsIn(i);
-    const tag = i === TECH ? '<i class="neg">Unlock in play</i>' : cityFx(i) > 1 ? '<i class="pos">🔥 Booming here</i>' : cityFx(i) < 1 ? '<i class="neg">🧊 Slow here</i>' : n ? `<i>⚔️ ${n} rival${n > 1 ? 's' : ''}</i>` : '<i>Open field</i>';
-    b.innerHTML = `<span class="f-i">${ind.icon}</span><b>${ind.name}</b>${tag}`;
+    const tag = i === TECH ? '<i class="neg">Unlock in play</i>' : cityFx(i) > 1 ? '<i class="pos">{i:fire} Booming here</i>' : cityFx(i) < 1 ? '<i class="neg">{i:ice} Slow here</i>' : n ? `<i>{i:rivals} ${n} rival${n > 1 ? 's' : ''}</i>` : '<i>Open field</i>';
+    b.innerHTML = rich(`<span class="f-i">${ind.icon}</span><b>${ind.name}</b>${tag}`);
     b.onclick = () => foundStep2(i);
     el.appendChild(b);
   });
@@ -542,18 +544,19 @@ function foundStep2(i) {
   const ind = IND[i];
   let sub = ind.subs[0];
   let alloc = 0;
-  $('foundTitle').textContent = `${ind.icon} ${ind.name}`;
+  $('foundTitle').innerHTML = rich(`${ind.icon} ${ind.name}`);
   $('foundSub').textContent = ind.blurb;
   const el = $('foundBody');
   el.className = '';
   const draw = () => {
     const n = rivalsIn(i);
-    el.innerHTML =
-      `<div class="f-facts"><span>📍 ${world.sectorName(ind.zone)}</span><span>${cityFx(i) > 1 ? '🔥 Booming in this city' : cityFx(i) < 1 ? '🧊 Slow in this city' : '● Average in this city'}</span><span>${n ? `⚔️ ${R.rivalInd.map((x, k) => (k && x === i ? FIRMS[k].name : '')).filter(Boolean).join(', ')}` : '⚔️ No rival firm here'}</span></div>` +
-      `<div class="f-facts"><span>🕸️ Leads to: ${neighbours(i).map((j) => IND[j].icon + ' ' + IND[j].name).join(', ')}</span></div>` +
+    el.innerHTML = rich(
+      `<div class="f-facts"><span>{i:pin} ${world.sectorName(ind.zone)}</span><span>${cityFx(i) > 1 ? '{i:fire} Booming in this city' : cityFx(i) < 1 ? '{i:ice} Slow in this city' : 'Average in this city'}</span><span>${n ? `{i:rivals} ${R.rivalInd.map((x, k) => (k && x === i ? FIRMS[k].name : '')).filter(Boolean).join(', ')}` : '{i:rivals} No rival firm here'}</span></div>` +
+      `<div class="f-facts"><span>{i:web} Leads to: ${neighbours(i).map((j) => IND[j].icon + ' ' + IND[j].name).join(', ')}</span></div>` +
       `<div class="sh-sec">Your first venture</div><div class="chips">${ind.subs.map((s) => `<button class="chip-b ${s === sub ? 'on' : ''}" data-sub="${s}">${s}</button>`).join('')}</div>` +
       `<div class="sh-sec">Where the ${fmt0(R.stake)} goes</div><div class="chips col">${ALLOC.map((a, k) => `<button class="chip-b ${k === alloc ? 'on' : ''}" data-al="${k}"><b>${a[0]}</b> ${a[1]}</button>`).join('')}</div>` +
-      `<button class="cta" id="foundGo">Found the company</button><button class="link" id="foundBack">‹ Pick another industry</button>`;
+      `<button class="cta" id="foundGo">Found the company</button><button class="link" id="foundBack">Pick another industry</button>`
+    );
     el.querySelectorAll('[data-sub]').forEach((b) => (b.onclick = () => ((sub = b.dataset.sub), draw())));
     el.querySelectorAll('[data-al]').forEach((b) => (b.onclick = () => ((alloc = +b.dataset.al), draw())));
     $('foundGo').onclick = () => found(i, sub, ALLOC[alloc][2]);
@@ -582,7 +585,8 @@ function found(ind, sub, al) {
   if (R.script.flop) startSeg('flop', R.script.flop, 20 + R.rnd() * 10);
   else startSeg('up', R.script.ups[0], 22 + R.rnd() * 14);
   for (const id of ['hud', 'board', 'dock']) $(id).classList.remove('hidden');
-  $('breakLabel').textContent = `Break-even ${fmt0(R.stake)} · ${IND[ind].icon} ${sub}`;
+  $('breakLabel').textContent = `Break-even ${fmt0(R.stake)}`;
+  $('coTag').innerHTML = rich(`${IND[ind].icon} ${sub}`);
   world.focusHQ();
   toast(`You founded a ${sub} company: an HQ and a ${IND[ind].noun} in ${world.sectorName(IND[ind].zone)}`, 'you');
   after(3, () => toast('Grow the company until a buyer makes an exit offer — then take it or hold out for more', 'you'));
@@ -638,7 +642,7 @@ function removeAsset(a, toFirm = -1) {
 function unlock(j, why) {
   R.unlocked.add(j);
   world.burst(world.firmPos(0), [0x4f6bff, 0xffd54a], 26, { up: 9 });
-  toast(`🔓 ${IND[j].name} unlocked (${why}) — find it under Expand`, 'pos');
+  toast(`{i:unlock} ${IND[j].name} unlocked (${why}) — find it under Expand`, 'pos');
 }
 /** Milestones and monopolies are checked a couple of times a second. */
 function checkGoals() {
@@ -647,7 +651,7 @@ function checkGoals() {
       g.done = true;
       boost(unit() * 1.5, 8, hqAsset());
       world.burst(world.firmPos(0), [0xffd54a, 0x12b886], 30, { up: 10 });
-      toast(`🏁 Milestone reached: ${g.text}`, 'pos');
+      toast(`{i:flag} Milestone reached: ${g.text}`, 'pos');
       if (R.goals.every((x) => x.done)) {
         R.phantom++;
         toast('All milestones done — a bonus industry is yours', 'pos');
@@ -667,7 +671,7 @@ function checkGoals() {
     if (monopoly(i) && !R.monos.has(i)) {
       R.monos.add(i);
       R.phantom++;
-      toast(`👑 You hold a monopoly in ${ind.name}: +50% there, and a bonus industry`, 'pos');
+      toast(`{i:crown} You hold a monopoly in ${ind.name}: +50% there, and a bonus industry`, 'pos');
     }
   });
 }
@@ -683,7 +687,7 @@ function caught(what, cost) {
   bump(hqAsset(), -fine);
   R.cool.covert = R.t + 30;
   world.shake(0.3);
-  toast(`🚨 Caught: ${what}. Regulators fine you and are watching`, 'neg', -fine);
+  toast(`{i:warn} Caught: ${what}. Regulators fine you and are watching`, 'neg', -fine);
 }
 
 const MOVES = {
@@ -977,10 +981,10 @@ function builder() {
     return B.raw('</div>');
   };
   B.head = (title, sub, back) => {
-    B.raw(`<div class="sh-head">${back ? '<button class="icon-btn" data-back>‹</button>' : ''}<div class="sh-hm"><div class="sh-title">${title}</div><div class="sh-sub">`);
+    B.raw(`<div class="sh-head">${back ? '<button class="icon-btn" data-back>{i:back}</button>' : ''}<div class="sh-hm"><div class="sh-title">${title}</div><div class="sh-sub">`);
     B.dyn(sub);
     B.back = back;
-    return B.raw('</div></div><button class="icon-btn" data-x>✕</button></div>');
+    return B.raw('</div></div><button class="icon-btn" data-x>{i:x}</button></div>');
   };
   B.stats = (list) => {
     B.raw('<div class="sh-stats">');
@@ -1013,7 +1017,7 @@ function useBtn(a) {
   const u = sub ? ['Take dividend', 'Take 15% of its value as cash'] : IND[a.ind].use;
   return { label: u[0], cost: sub ? 0 : unit() * 0.4, free: 'Free', hint: u[1], fn: () => MOVES.use(a), off: cd ? `${Math.ceil(cd)}s` : u[2] === 'hedge' && R.hedge ? 'Active' : '' };
 }
-const upBtn = (a) => ({ label: '⬆ Upgrade', cost: Math.max(0.03 * R.stake, a.value * 0.5), hint: 'More value and income, +1 level toward the next industry', fn: () => MOVES.upgrade(a), off: a.lv >= 5 ? 'Max' : '' });
+const upBtn = (a) => ({ label: '{i:up} Upgrade', cost: Math.max(0.03 * R.stake, a.value * 0.5), hint: 'More value and income, +1 level toward the next industry', fn: () => MOVES.upgrade(a), off: a.lv >= 5 ? 'Max' : '' });
 const sellBtn = (a) => ({ label: a.kind === 'sub' ? 'Spin off' : 'Sell', free: fmt(a.value * 0.92), cls: 'ghost', hint: 'Cash it out (8% fee)', fn: () => MOVES.sell(a) });
 /** What stands between you and an industry. */
 function lockText(j) {
@@ -1034,7 +1038,7 @@ function webSvg() {
   IND.forEach((ind, i) => {
     const [x, y] = WEB_XY[i];
     const cls = (i === R.core ? 'core ' : '') + (R.unlocked.has(i) ? 'have' : route(i) ? 'open' : 'lock');
-    out += `<g class="${cls}"><circle cx="${x}" cy="${y}" r="15"/><text x="${x}" y="${y + 1}" class="ic">${ind.icon}</text><text x="${x}" y="${y + 26}">${ind.name}</text></g>`;
+    out += `<g class="${cls}"><circle cx="${x}" cy="${y}" r="15"/>${icAt(ind.icon.slice(3, -1), x, y, 17)}<text x="${x}" y="${y + 26}">${ind.name}</text></g>`;
   });
   return out + '</svg><div class="web-key"><i style="background:#12b886"></i>Easy<i style="background:#f5a623"></i>Medium<i style="background:#ff5263"></i>Hard<span>Thick line = synergy active</span></div>';
 }
@@ -1042,15 +1046,15 @@ function webSvg() {
 const PAGES = {
   // ---------------- Portfolio: everything you own, one line each ----------------
   portfolio(B) {
-    B.head('🏢 Portfolio', `Net worth ${fmt(netWorth())} · earning ${fmt(R.income)}/s`);
+    B.head('{i:portfolio} Portfolio', `Net worth ${fmt(netWorth())} · earning ${fmt(R.income)}/s`);
     const row = (a, label, btn) =>
       B.go({ type: 'asset', id: a.id }, () => {
         B.raw(`<div class="r-m"><div class="r-t">${label}</div></div>`).dyn(trendTxt(a), trendCls(a));
         B.mini(btn);
       });
-    row(hqAsset(), `★ HQ · ${R.sub}`, { label: 'Open', fn: () => openSheet({ type: 'hq' }) });
+    row(hqAsset(), `{i:hq} HQ · ${R.sub}`, { label: 'Open', fn: () => openSheet({ type: 'hq' }) });
     R.assets.forEach((a) => {
-      if (a.kind === 'venture') row(a, `${IND[a.ind].icon} ${a.name}${a.lv > 1 ? ' · Lv ' + a.lv : ''}`, { ...upBtn(a), label: '⬆' });
+      if (a.kind === 'venture') row(a, `${IND[a.ind].icon} ${a.name}${a.lv > 1 ? ' · Lv ' + a.lv : ''}`, { ...upBtn(a), label: '{i:up}' });
       if (a.kind === 'sub') row(a, `${dot(a.firm)} ${a.name}`, { ...useBtn(a), label: 'Dividend' });
     });
     if (R.assets.length < 3) B.note('Tap <b>Expand</b> below to start another venture, or tap any building on the map.');
@@ -1058,7 +1062,7 @@ const PAGES = {
 
   // ---------------- Expand: start a venture in one tap ----------------
   expand(B) {
-    B.head('🏗️ Expand', 'One tap starts a venture · % is its bonus');
+    B.head('{i:expand} Expand', 'One tap starts a venture · % is its bonus');
     B.grid3(() => {
       [...R.unlocked].forEach((i) => {
         const ind = IND[i];
@@ -1074,7 +1078,7 @@ const PAGES = {
       .map((j) => ({ j, r: route(j) }))
       .sort((a, b) => a.r.need - a.r.have - (b.r.need - b.r.have))
       .slice(0, 2);
-    if (next.length) B.note('🔓 Next: ' + next.map(({ j, r }) => `<b>${IND[j].name}</b> at ${r.need} ${IND[r.from].name} levels (you have ${r.have})`).join(' · ') + '. Each venture and each upgrade is a level.');
+    if (next.length) B.note('{i:unlock} Next: ' + next.map(({ j, r }) => `<b>${IND[j].name}</b> at ${r.need} ${IND[r.from].name} levels (you have ${r.have})`).join(' · ') + '. Each venture and each upgrade is a level.');
   },
 
   // ---------------- A building tapped on the map ----------------
@@ -1090,7 +1094,7 @@ const PAGES = {
       else B.note('None of your industries can use this building.');
       return;
     }
-    B.head('🏢 Building for sale', where);
+    B.head('{i:building} Building for sale', where);
     uses.forEach((u) => B.act({ label: `${IND[u].icon} Open a ${IND[u].noun} here`, cost: priceOf(s.b), hint: synTags(u) || 'No bonuses yet', fn: () => MOVES.buy(s.b, u), off: full() }));
     if (!uses.length) B.note(z < 0 ? 'Only a <b>Real Estate</b> company can buy out here.' : `This district is for ${IND.filter((x) => x.zone === z).map((x) => x.name).join(', ')} — you have not unlocked those yet.`);
   },
@@ -1112,7 +1116,7 @@ const PAGES = {
 
   // ---------------- Rivals ----------------
   rivals(B) {
-    B.head('⚔️ Rival firms', 'Tap a firm for more');
+    B.head('{i:rivals} Rival firms', 'Tap a firm for more');
     for (let i = 1; i < FIRMS.length; i++) {
       const sub = R.assets.find((a) => a.kind === 'sub' && a.firm === i);
       const ri = R.rivalInd[i];
@@ -1135,24 +1139,24 @@ const PAGES = {
     }
     const cd = (k) => (cooling(k + i) ? `Ready in ${Math.ceil(cooling(k + i))}s` : '');
     B.act(dealBtn(i));
-    B.act({ label: '⚔️ Raid them', cost: unit() * 0.6, cls: 'red', hint: '65% chance · take their people and clients, and weaken them', fn: () => MOVES.raid(i), off: ally ? 'They are your partner' : cd('raid') });
-    B.act({ label: '🏴 Hostile takeover', cost: unit() * 2.2, cls: 'red', hint: `${weak ? 55 : 35}% chance · they become your subsidiary${weak ? '' : ' · raid first for better odds'}`, fn: () => MOVES.acquire(i, true), off: ally ? 'Partners merge instead' : cd('acq') });
+    B.act({ label: '{i:rivals} Raid them', cost: unit() * 0.6, cls: 'red', hint: '65% chance · take their people and clients, and weaken them', fn: () => MOVES.raid(i), off: ally ? 'They are your partner' : cd('raid') });
+    B.act({ label: '{i:flag} Hostile takeover', cost: unit() * 2.2, cls: 'red', hint: `${weak ? 55 : 35}% chance · they become your subsidiary${weak ? '' : ' · raid first for better odds'}`, fn: () => MOVES.acquire(i, true), off: ally ? 'Partners merge instead' : cd('acq') });
   },
 
   // ---------------- HQ ----------------
   hq(B) {
-    B.head('★ Headquarters', `${IND[R.core].icon} ${R.sub} · ${IND[R.core].name} company`);
+    B.head('{i:hq} Headquarters', `${IND[R.core].icon} ${R.sub} · ${IND[R.core].name} company`);
     B.stats([['Net worth', fmt(netWorth())], ['Cash', fmt(R.cash)], ['Income', fmt(R.income) + '/s', 'pos']]);
-    B.raw('<div class="goals">' + R.goals.map((g) => `<div class="${g.done ? 'done' : ''}">${g.done ? '✅' : '🏁'} ${g.text}</div>`).join('') + '</div>');
+    B.raw('<div class="goals">' + R.goals.map((g) => `<div class="${g.done ? 'done' : ''}">${g.done ? '{i:check}' : '{i:flag}'} ${g.text}</div>`).join('') + '</div>');
     B.grid(() => {
-      B.act({ label: `👥 Grow team`, cost: unit() * (1 + 0.3 * R.dept.eng), cls: 'tile', hint: `Level ${R.dept.eng} · more income`, fn: MOVES.hire, off: R.dept.eng >= 4 ? 'Max' : '' });
-      B.act({ label: '💰 Raise funding', free: '+' + fmt(netWorth() * 0.3), cls: 'tile', hint: 'Cash now, diluted holdings', fn: MOVES.raise, off: cooling('raise') ? `${Math.ceil(cooling('raise'))}s` : '' });
-      B.act({ label: '🎲 Insider tip', cost: unit() * 0.6, cls: 'tile dark', hint: '60% pays 2.6× · 40% fined', fn: MOVES.risky, off: cooling('covert') ? `Watched ${Math.ceil(cooling('covert'))}s` : cooling('risky') ? `${Math.ceil(cooling('risky'))}s` : '' });
-      B.act({ label: '🕸️ Industry web', free: '›', cls: 'tile soft', hint: `${R.unlocked.size} of ${IND.length} unlocked`, fn: () => openSheet({ type: 'web' }) });
+      B.act({ label: `{i:team} Grow team`, cost: unit() * (1 + 0.3 * R.dept.eng), cls: 'tile', hint: `Level ${R.dept.eng} · more income`, fn: MOVES.hire, off: R.dept.eng >= 4 ? 'Max' : '' });
+      B.act({ label: '{i:raise} Raise funding', free: '+' + fmt(netWorth() * 0.3), cls: 'tile', hint: 'Cash now, diluted holdings', fn: MOVES.raise, off: cooling('raise') ? `${Math.ceil(cooling('raise'))}s` : '' });
+      B.act({ label: '{i:dice} Insider tip', cost: unit() * 0.6, cls: 'tile dark', hint: '60% pays 2.6× · 40% fined', fn: MOVES.risky, off: cooling('covert') ? `Watched ${Math.ceil(cooling('covert'))}s` : cooling('risky') ? `${Math.ceil(cooling('risky'))}s` : '' });
+      B.act({ label: '{i:web} Industry web', free: '›', cls: 'tile soft', hint: `${R.unlocked.size} of ${IND.length} unlocked`, fn: () => openSheet({ type: 'web' }) });
     });
   },
   web(B) {
-    B.head('🕸️ Industry web', 'Industries unlock automatically as you grow', { type: 'hq' });
+    B.head('{i:web} Industry web', 'Industries unlock automatically as you grow', { type: 'hq' });
     B.raw(webSvg());
     B.note('Reach the venture levels a branch needs (easy 2, medium 3, hard 5) and the next industry opens. Each neighbouring industry you run adds <b>+15%</b>; over half an industry is a <b>monopoly: +50%</b>.');
   },
@@ -1160,8 +1164,8 @@ const PAGES = {
 
 /** The one friendly button for a rival: partner first, then merge. */
 function dealBtn(i, mini) {
-  if (isAlly(i)) return { label: mini ? 'Merge' : '🤝 Merge with them', cost: unit() * 3, hint: `80% chance · they become your subsidiary and unlock ${IND[R.rivalInd[i]].name}`, fn: () => MOVES.acquire(i, false), off: cooling('acq' + i) ? `${Math.ceil(cooling('acq' + i))}s` : '' };
-  return { label: mini ? 'Partner' : '🤝 Partner with them', cost: unit() * 0.5, hint: 'They stop attacking you for 45s · then you can merge', fn: () => MOVES.partner(i) };
+  if (isAlly(i)) return { label: mini ? 'Merge' : '{i:partner} Merge with them', cost: unit() * 3, hint: `80% chance · they become your subsidiary and unlock ${IND[R.rivalInd[i]].name}`, fn: () => MOVES.acquire(i, false), off: cooling('acq' + i) ? `${Math.ceil(cooling('acq' + i))}s` : '' };
+  return { label: mini ? 'Partner' : '{i:partner} Partner with them', cost: unit() * 0.5, hint: 'They stop attacking you for 45s · then you can merge', fn: () => MOVES.partner(i) };
 }
 
 function sheetModel() {
@@ -1177,7 +1181,7 @@ function renderSheet(fresh) {
   if (!m) return closeSheet();
   sheetM = m;
   const scroll = fresh ? 0 : el.scrollTop;
-  el.innerHTML = m.html;
+  el.innerHTML = rich(m.html);
   el.classList.remove('hidden');
   el.scrollTop = scroll;
   if (fresh) {
@@ -1209,7 +1213,10 @@ function refreshSheet() {
   sheetM = m;
   el.querySelectorAll('[data-k]').forEach((n) => {
     const v = m.vals[n.dataset.k];
-    if (n.innerHTML !== v.text) n.innerHTML = v.text;
+    if (n.dataset.v !== v.text) {
+      n.dataset.v = v.text;
+      n.innerHTML = rich(v.text);
+    }
     if (n.className !== v.cls) n.className = v.cls;
   });
   el.querySelectorAll('button[data-b]').forEach((n) => {
@@ -1248,12 +1255,12 @@ function raiseThreat(ev) {
 }
 
 function renderThreat() {
-  const el = $('actions');
+  const el = $('alert');
   const th = R && R.threat;
   if (!th || th.ally) return el.classList.add('hidden');
-  el.innerHTML = th.defended
-    ? `<div class="card threat ok"><div class="th-t">🛡️ Defence in place for your ${assetName(th.asset)}</div><div class="timer"><i id="tbar"></i></div></div>`
-    : `<div class="card threat"><div class="th-t">⚠️ ${th.text}</div><button class="cta sm" id="defBtn" ${th.cost > R.cash ? 'disabled' : ''}>${th.button} · ${fmt(th.cost)}</button><div class="timer"><i id="tbar"></i></div></div>`;
+  el.innerHTML = rich(th.defended
+    ? `<div class="card threat ok"><div class="th-t">{i:shield} Defence in place for your ${assetName(th.asset)}</div><div class="timer"><i id="tbar"></i></div></div>`
+    : `<div class="card threat"><div class="th-t">{i:warn} ${th.text}</div><button class="cta sm" id="defBtn" ${th.cost > R.cash ? 'disabled' : ''}>${th.button} · ${fmt(th.cost)}</button><div class="timer"><i id="tbar"></i></div></div>`);
   el.classList.remove('hidden');
   const b = $('defBtn');
   if (b) b.onclick = MOVES.defend;
@@ -1275,7 +1282,7 @@ function fireEvent(ev) {
       hit.forEach((a) => bump(a, delta / hit.length));
       R.fx[ind] += 0.5;
       world.burst(assetPos(hit[0]), 0xffd54a, clamp(delta / R.stake, 0.1, 1) * 40, { up: 8 });
-      toast(`📰 ${n[0]} — your ${IND[ind].name} ventures surge`, 'pos', delta);
+      toast(`{i:news} ${n[0]} — your ${IND[ind].name} ventures surge`, 'pos', delta);
     } else {
       bump(hqAsset(), delta);
       world.burst(world.firmPos(0), 0xffd54a, clamp(delta / R.stake, 0.1, 1) * 40, { up: 8 });
@@ -1334,7 +1341,7 @@ function tick(dt) {
     const up = n[1].filter(present);
     const down = n[2].filter(present);
     wireSay(`${n[0]}${n[1].length ? ' ▲ ' + n[1].map((i) => IND[i].name).join(', ') : ''}${n[2].length ? ' ▼ ' + n[2].map((i) => IND[i].name).join(', ') : ''}`);
-    if (up.length || down.length) toast(`📰 ${n[0]}: ${up.length ? IND[up[0]].name + ' heats up' : IND[down[0]].name + ' cools off'}`, up.length ? 'you' : 'neg');
+    if (up.length || down.length) toast(`{i:news} ${n[0]}: ${up.length ? IND[up[0]].name + ' heats up' : IND[down[0]].name + ' cools off'}`, up.length ? 'you' : 'neg');
   }
   IND.forEach((_, i) => {
     R.fx[i] *= Math.exp(-dt / 22);
@@ -1403,7 +1410,8 @@ function finish() {
   const peak = script.ups[script.ups.length - 1];
   const peakPay = peak ? Math.round(stake * peak * 100) / 100 : 0;
   $('balance').textContent = fmt0(store.balance);
-  $('resEmoji').textContent = paid === 0 ? '💥' : m < 1 ? '📉' : m >= 10 ? '🦄' : m >= 3 ? '🚀' : '🤝';
+  $('resEmoji').innerHTML = ic(paid === 0 ? 'burst' : m < 1 ? 'down' : m >= 10 ? 'gem' : m >= 3 ? 'rocket' : 'check');
+  $('resEmoji').className = 'res-emoji ' + (m < 1 ? 'loss' : 'win');
   $('resTitle').textContent = paid === 0 ? (script.flop ? 'No buyer ever came' : 'You held on too long') : m < 1 ? 'Sold at a loss' : m < 2 ? 'A solid exit' : m < 5 ? 'A great exit' : m < 10 ? 'A blockbuster exit' : 'Unicorn exit';
   $('resMult').textContent = m.toFixed(2) + '×';
   $('resMult').classList.toggle('loss', m < 1);
@@ -1415,7 +1423,7 @@ function finish() {
 
 function backToLobby() {
   world.mark(null);
-  for (const id of ['result', 'hud', 'board', 'actions', 'dock', 'sheet', 'found']) $(id).classList.add('hidden');
+  for (const id of ['result', 'hud', 'board', 'actions', 'alert', 'dock', 'sheet', 'found']) $(id).classList.add('hidden');
   $('feed').innerHTML = '';
   $('lobby').classList.remove('hidden');
   if (R) R.assets.forEach((a) => a.chip && a.chip.remove());
@@ -1458,7 +1466,9 @@ function ambient(dt) {
       if (Math.random() < 0.4) world.arc(world.firmPos(i), spot, FIRMS[i].color);
     } else world.removeHolding(i);
     // rivals drift, loosely pulled toward a market level that rises through the round
-    const level = R ? 0.5 + (R.t / R.T) * 1.4 : 0.8;
+    const prog = R && R.T > 0 ? Math.min(1, Math.max(0, R.t / R.T)) : 0.2;
+    const level = 0.5 + (Number.isFinite(prog) ? prog : 0.2) * 1.4;
+    if (!Number.isFinite(rivals[i])) rivals[i] = level;
     rivals[i] = clamp(rivals[i] * Math.exp(0.09 * (Math.random() * 2 - 1) + 0.06 * Math.log(level / rivals[i])), 0.15, 14);
     world.setValue(i, rivals[i]);
   }
@@ -1529,6 +1539,7 @@ function renderHud(dt) {
     refreshSheet();
     const b = $('defBtn');
     if (b && R.threat) b.disabled = R.threat.cost > R.cash;
+    if (!R.threat) $('alert').classList.add('hidden');
     if (!R.paused && !R.hold) checkGoals();
     SECTORS.forEach((_, i) => {
       const [, c] = heatWord(zoneHeat(i));
@@ -1564,7 +1575,7 @@ function frame(now) {
   const scale = R ? R.stake : store.stake;
   FIRMS.forEach((f, i) => {
     const val = i ? rivals[i] * scale : R ? shown : START * scale;
-    firmLabels[i].textContent = `${i ? f.name : '★ You'} · ${fmt0(Math.round(val * (val < 100 ? 100 : 1)) / (val < 100 ? 100 : 1))}`;
+    firmLabels[i].textContent = `${i ? f.name : 'You'} · ${fmt0(Math.round(val * (val < 100 ? 100 : 1)) / (val < 100 ? 100 : 1))}`;
     place(firmLabels[i], world.firmTop(i, v3));
   });
   SECTORS.forEach((_, i) => place(sectorLabels[i], world.padLabel(i, v3)));
@@ -1611,6 +1622,7 @@ $('hqBtn').onclick = () => world.focusHQ();
 $('mapBtn').onclick = () => world.overview();
 document.querySelectorAll('#dock [data-go]').forEach((b) => (b.onclick = () => openSheet({ type: b.dataset.go })));
 
+hydrate();
 relabel();
 seedMarket();
 world.setValue(0, START);
